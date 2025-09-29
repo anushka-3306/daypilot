@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+psycopg2-binary   # or sqlite for testing
+python-jose[cryptography]  # for JWT
+passlib[bcrypt]    # password hashing
+python-multipart   # file uploads if needed
