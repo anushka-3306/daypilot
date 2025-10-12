@@ -1,10 +1,21 @@
 from fastapi import FastAPI
-from backend.routers import users
+from fastapi.middleware.cors import CORSMiddleware
+from .database import Base, engine
+from .routers import users, timetable
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # or ["http://localhost:8080"] if you want to restrict it
+    allow_credentials=True,
+    allow_methods=["*"],  # <-- THIS lets OPTIONS pass
+    allow_headers=["*"],
+)
+Base.metadata.create_all(bind=engine)
 
 app.include_router(users.router)
+app.include_router(timetable.router)
 
 @app.get("/")
 def root():
-    return {"message": "DayPilot FastAPI Backend Running"}
+    return {"message": "FastAPI backend running"}

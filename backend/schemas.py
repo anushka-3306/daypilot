@@ -1,11 +1,30 @@
-from pydantic import BaseModel
-from datetime import datetime
+from pydantic import BaseModel, EmailStr
+from datetime import datetime,date,time
+from typing import List, Optional
+
+class TimetableBase(BaseModel):
+    subject: str
+    day: str
+    start_time: time
+    end_time: time
+
+class TimetableCreate(TimetableBase):
+    pass
+
+class TimetableOut(TimetableBase):
+    id: int
+    class Config:
+        orm_mode = True
 
 class UserBase(BaseModel):
-    email: str
+    email: EmailStr
     full_name: str
-    role: str
-    dob: datetime
+    role: str="student"
+    dob: date
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
 
 class UserCreate(UserBase):
     password: str
@@ -13,5 +32,11 @@ class UserCreate(UserBase):
 class UserResponse(UserBase):
     id: int
     last_login: datetime
+    class Config:
+        orm_mode = True
+
+class UserOut(UserBase):
+    id: int
+    timetables: List[TimetableOut] = []
     class Config:
         orm_mode = True
