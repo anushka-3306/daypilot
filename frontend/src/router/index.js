@@ -2,7 +2,8 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import AppHome from '@/components/AppHome.vue'
 import AppLogin from '@/components/AppLogin.vue'
 import AppSignUp from '@/components/AppSignUp.vue'
-import AppTimetable from '@/components/AppTimetable.vue'
+
+import UserDashboard from '@/components/UserDashboard.vue'
 
 const routes = [
   {
@@ -12,7 +13,7 @@ const routes = [
   },
   { path: '/signup', component: AppSignUp },
    { path: '/login', component: AppLogin },
-    { path: '/timetable', component: AppTimetable }
+    { path: '/dashboard', component: UserDashboard }
   
 ]
 

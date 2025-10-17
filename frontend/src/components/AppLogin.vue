@@ -44,7 +44,7 @@ export default {
         if (res.data.access_token) {
           localStorage.setItem('token', res.data.access_token);
           this.message = "Login successful!";
-          this.$router.push('/timetable');
+          this.$router.push('/dashboard');
         } else {
           this.message = "Login failed!";
         }
