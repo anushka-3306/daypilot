@@ -43,3 +43,9 @@ yarn-error.log*
 # ---- Build ----
 *.tar.gz
 *.egg-info/
+
+API_keys.txt
+client_secret.json
+
+*.pkl
+*.pkl_state

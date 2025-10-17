@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import Base, engine
-from .routers import users, timetable
+from .routers import users, timetable,weather,news,calender
 
 app = FastAPI()
 app.add_middleware(
@@ -15,6 +15,9 @@ Base.metadata.create_all(bind=engine)
 
 app.include_router(users.router)
 app.include_router(timetable.router)
+app.include_router(weather.router)
+app.include_router(news.router)
+app.include_router(calender.router)
 
 @app.get("/")
 def root():

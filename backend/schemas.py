@@ -1,6 +1,6 @@
 from pydantic import BaseModel, EmailStr
 from datetime import datetime,date,time
-from typing import List, Optional
+from typing import List, Optional,Dict
 
 class TimetableBase(BaseModel):
     subject: str
@@ -40,3 +40,12 @@ class UserOut(UserBase):
     timetables: List[TimetableOut] = []
     class Config:
         orm_mode = True
+
+# -----------------------------
+# Pydantic Schemas
+# -----------------------------
+class GoogleEvent(BaseModel):
+    id: str
+    summary: Optional[str]
+    start: Dict[str, str]
+    end: Dict[str, str]
