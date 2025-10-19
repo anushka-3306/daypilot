@@ -4,6 +4,14 @@ import AppLogin from '@/components/AppLogin.vue'
 import AppSignUp from '@/components/AppSignUp.vue'
 
 import UserDashboard from '@/components/UserDashboard.vue'
+import ManageTimetable from '@/components/ManageTimetable.vue'
+import AppCalendar from '@/components/AppCalendar.vue'
+import AppNews from '@/components/AppNews.vue'
+import AppReminders from '@/components/AppReminders.vue'
+import AppNotes from '@/components/AppNotes.vue'
+import AppWeather from '@/components/AppWeather.vue'
+
+
 
 const routes = [
   {
@@ -13,7 +21,13 @@ const routes = [
   },
   { path: '/signup', component: AppSignUp },
    { path: '/login', component: AppLogin },
-    { path: '/dashboard', component: UserDashboard }
+    { path: '/dashboard', component: UserDashboard },
+     { path: '/dashboard/timetable', component: ManageTimetable },
+      { path: '/dashboard/weather', component: AppWeather },
+       { path: '/dashboard/calendar', component: AppCalendar },
+        { path: '/dashboard/news', component: AppNews },
+         { path: '/dashboard/notes', component: AppNotes },
+          { path: '/dashboard/reminders', component: AppReminders },
   
 ]
 

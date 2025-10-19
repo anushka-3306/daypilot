@@ -16,9 +16,22 @@ def create_entry(entry: TimetableCreate, current_user: User = Depends(get_curren
     db.refresh(new_entry)
     return new_entry
 
-@router.get("/", response_model=List[TimetableOut])
+
+@router.get("/get-timetable", response_model=List[TimetableOut])
 def get_all(db: Session = Depends(get_db),current_user: User = Depends(get_current_user)):
     return db.query(Timetable).filter(Timetable.user_id==current_user.id).all()
+
+@router.get("/{today}", response_model=List[TimetableOut])
+def get_all(today: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    
+    return (
+        db.query(Timetable)
+        .filter(
+            (Timetable.user_id == current_user.id) & (Timetable.day == today)
+        )
+        .all()
+    )
+
 
 @router.put("/edit-task/{id}")
 def update_entry(id: int, entry: TimetableCreate, db: Session = Depends(get_db),):

@@ -1,298 +1,232 @@
 <template>
-  <div class="dashboard">
-    <h2>🌟 Smart Dashboard</h2>
-
-    <div class="widgets">
-      <!-- 🌦️ Weather Widget -->
-      <div class="widget weather">
-        <h3>🌦️ Weather</h3>
-        <div class="input-group">
-          <input v-model="city" placeholder="Enter city" />
-          <button @click="fetchWeather">Get</button>
-        </div>
-        <div v-if="weather" class="weather-info">
-          <p class="city">{{ weather.name }}: <strong>{{ weather.main.temp }}°C</strong></p>
-          <p class="desc">{{ weather.weather[0].description }}</p>
-        </div>
+  <div :class="['dashboard', { dark: isDarkMode }]">
+    <!-- 🔹 Navbar -->
+    <nav class="navbar">
+      <h2>DayPilot Smart Dashboard</h2>
+      <div class="nav-actions">
+        <span class="greeting">{{ greetingMessage }}</span>
+        <button class="btn btn-outline-secondary" @click="toggleTheme">
+          {{ isDarkMode ? '☀️ Light' : '🌙 Dark' }}
+        </button>
+        <button class="btn btn-outline-danger" @click="logout">Logout</button>
       </div>
+    </nav>
 
-      <!-- 📰 News Widget -->
-      <div class="widget news">
-        <h3>📰 Tech News</h3>
-        <ul>
-          <li v-for="n in news" :key="n.title">
-            <a :href="n.url" target="_blank">{{ n.title }}</a>
-          </li>
-        </ul>
-        <p v-if="news.length === 0" class="empty-msg">No news available.</p>
-      </div>
+    <!-- 🔹 Sidebar -->
+    <aside class="sidebar">
+      <router-link to="/dashboard" class="nav-link">🏠 Home</router-link>
+      <router-link to="/dashboard/timetable" class="nav-link">⌚ Timetable</router-link>
+      <router-link to="/dashboard/weather" class="nav-link">🌦️ Weather</router-link>
+      <router-link to="/dashboard/news" class="nav-link">📰 News</router-link>
+      <router-link to="/dashboard/calendar" class="nav-link">📆 Calendar</router-link>
+      <router-link to="/dashboard/notes" class="nav-link">📝 Notes</router-link>
+      <router-link to="/dashboard/reminders" class="nav-link">⏰ Reminders</router-link>
+      <router-link to="/dashboard/settings" class="nav-link">⚙️ Settings</router-link>
+    </aside>
 
-      <!-- 📆 Google Calendar Widget -->
-      <div class="widget google-calendar">
-        <h3>📆 Google Calendar</h3>
-
-        <div v-if="!connected" class="not-connected">
-          <p>You have not connected Google Calendar.</p>
-          <button @click="connectGoogle">Connect Google Calendar</button>
-        </div>
-
-        <div v-else>
-          <h4>Upcoming Google Events</h4>
-          <ul v-if="googleEvents.length > 0">
-            <li v-for="event in googleEvents" :key="event.id">
-              <strong>{{ event.summary || "No title" }}</strong><br />
-              <small>{{ event.start?.dateTime || event.start?.date }}</small>
-            </li>
-          </ul>
-          <p v-else class="empty-msg">No upcoming events 🎉</p>
-          <button @click="fetchGoogleEvents" class="refresh-btn">Refresh Events</button>
-        </div>
-      </div>
-    </div>
-
+    <!-- 🔹 Main Content Area -->
+    <main class="content">
+  <!-- Center the timetable card -->
+  <div class="widget-wrapper">
     <AppTimetable />
+  </div>
+</main>
   </div>
 </template>
 
-<script>
-import API from "../api/api";
-import AppTimetable from "./AppTimetable.vue";
 
+<script>
+
+import AppTimetable from "./AppTimetable.vue";
 export default {
-  components: { AppTimetable },
+  components:{AppTimetable},
   data() {
     return {
-      city: "Mumbai",
-      weather: null,
-      news: [],
-      googleEvents: [],
-      connected: false,
+      
+      
+      
+      
+      
+      isDarkMode: JSON.parse(localStorage.getItem("darkMode")) || false,
     };
   },
-  mounted() {
-    this.fetchWeather();
-    this.fetchNews();
-    this.checkGoogleConnection();
-
-    window.addEventListener("message", (event) => {
-      if (event.data === "google_connected") {
-        this.connected = true;
-        this.fetchGoogleEvents();
-      }
-    });
+  computed: {
+    greetingMessage() {
+      const hrs = new Date().getHours();
+      if (hrs < 12) return "Good Morning!";
+      if (hrs < 18) return "Good Afternoon!";
+      return "Good Evening!";
+    },
   },
+  
+    
+    
   methods: {
-    async fetchWeather() {
-      try {
-        const res = await API.get(`/weather/${this.city}`);
-        this.weather = res.data;
-      } catch (err) {
-        console.error("Weather fetch error:", err);
-      }
+   
+
+   
+
+   
+
+   
+    
+
+    toggleTheme() {
+      this.isDarkMode = !this.isDarkMode;
+      localStorage.setItem("darkMode", this.isDarkMode);
     },
 
-    async fetchNews() {
-      try {
-        const res = await API.get("/news/");
-        this.news = res.data;
-      } catch (err) {
-        console.error("News fetch error:", err);
-      }
-    },
-
-    connectGoogle() {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        alert("You must log in first!");
-        return;
-      }
-
-      const width = 500;
-      const height = 600;
-      const left = (screen.width - width) / 2;
-      const top = (screen.height - height) / 2;
-
-      const popup = window.open(
-        `http://localhost:8000/calendar/google_login?token=${token}`,
-        "GoogleAuth",
-        `width=${width},height=${height},top=${top},left=${left}`
-      );
-
-      const timer = setInterval(() => {
-        if (popup.closed) {
-          clearInterval(timer);
-          this.checkGoogleConnection();
-        }
-      }, 500);
-    },
-
-    async fetchGoogleEvents() {
-      try {
-        const res = await API.get("/calendar/events");
-        this.googleEvents = res.data;
-        this.connected = true;
-      } catch (err) {
-        console.error("Google events fetch error:", err);
-        if (err.response && err.response.status === 401) {
-          this.connected = false;
-          this.googleEvents = [];
-        }
-      }
-    },
-
-    async checkGoogleConnection() {
-      try {
-        await this.fetchGoogleEvents();
-      } catch {
-        this.connected = false;
-      }
+    logout() {
+      localStorage.removeItem("token");
+      this.$router.push("/");
     },
   },
 };
 </script>
 
 <style scoped>
+/* === 🌗 Base Layout === */
 .dashboard {
-  padding: 20px;
+  display: flex;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f3f4f6, #e8ecf1);
+  color: #2c2c2c;
+  transition: all 0.4s ease;
+  font-family: 'Inter', sans-serif;
+}
+
+.dark {
+  background: linear-gradient(135deg, #0d0d0d, #1c1c1c);
+  color: #f5f5f5;
+}
+
+/* === 🧭 Sidebar === */
+.sidebar {
+  width: 230px;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(12px);
+  border-right: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 30px 20px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-}
-
-h2 {
-  font-size: 2rem;
-  margin-bottom: 20px;
-  color: #333;
-  text-align: center;
-}
-
-.widgets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
-  width: 100%;
-}
-
-.widget {
-  background: #ffffff;
-  border-radius: 15px;
-  padding: 20px;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.widget:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
-}
-
-.widget h3 {
-  margin-bottom: 15px;
-  color: #444;
-  font-size: 1.3rem;
-}
-
-.input-group {
-  display: flex;
   gap: 10px;
-  margin-bottom: 10px;
+  transition: all 0.3s ease;
 }
 
-.input-group input {
-  flex: 1;
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-  font-size: 0.95rem;
+.dark .sidebar {
+  background: rgba(30, 30, 30, 0.8);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
-.input-group button {
-  background: #007bff;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 15px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.input-group button:hover {
-  background: #0056b3;
-}
-
-.weather-info {
-  margin-top: 10px;
-}
-
-.weather-info .city {
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.weather-info .desc {
-  font-size: 0.95rem;
-  color: #666;
-}
-
-.news ul,
-.google-calendar ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.news li,
-.google-calendar li {
-  background: #f5f5f5;
-  padding: 8px 12px;
-  border-radius: 8px;
-  margin-bottom: 6px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  transition: background 0.2s ease;
-}
-
-.news li a {
-  text-decoration: none;
-  color: #007bff;
+.sidebar .nav-link {
+  display: block;
+  padding: 12px 15px;
+  border-radius: 12px;
+  color: inherit;
   font-weight: 500;
+  text-decoration: none;
+  transition: all 0.25s ease-in-out;
 }
 
-.news li:hover,
-.google-calendar li:hover {
-  background: #e0f0ff;
+.sidebar .nav-link:hover {
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  color: #fff;
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
 }
 
-.google-calendar h4 {
-  margin-bottom: 10px;
-}
-
-.empty-msg {
-  text-align: center;
-  font-style: italic;
-  color: #888;
-  margin-top: 10px;
-}
-
-.refresh-btn {
-  margin-top: 10px;
-  background: #28a745;
+.router-link-active {
+  background: linear-gradient(135deg, #6366f1, #a855f7);
   color: white;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+}
+
+/* === 🧩 Navbar === */
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 230px;
+  right: 0;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 25px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  z-index: 50;
+  transition: all 0.3s ease;
+}
+
+.dark .navbar {
+  background: rgba(30, 30, 30, 0.85);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.navbar h2 {
   font-weight: 600;
+  background: linear-gradient(135deg, #6366f1, #d946ef);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
-.refresh-btn:hover {
-  background: #218838;
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
+.nav-actions .btn {
+  padding: 6px 12px;
+  font-size: 14px;
+  border-radius: 10px;
+  transition: all 0.25s ease;
+}
+
+.nav-actions .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* === 📦 Widgets Grid === */
+.widgets {
+  margin-top: 90px;
+  margin-left: 250px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+  padding: 25px;
+}
+
+/* === 📱 Responsive === */
+@media (max-width: 900px) {
+  .sidebar {
+    display: none;
+  }
+  .navbar {
+    left: 0;
+  }
   .widgets {
-    grid-template-columns: 1fr;
+    margin-left: 0;
+    margin-top: 80px;
   }
 }
+/* Main Content Area next to sidebar */
+/* Content area next to sidebar and below navbar */
+.content {
+  margin-top: 90px;   /* below navbar */
+  margin-left: 250px; /* next to sidebar */
+  padding: 25px;
+  display: flex;
+  justify-content: center; /* center horizontally */
+}
+
+/* Optional: limit width of timetable card for better readability */
+.widget-wrapper {
+  width: 100%;
+  max-width: 700px; /* timetable card won't stretch too wide */
+}
+
+
 </style>
