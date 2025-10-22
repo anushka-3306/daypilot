@@ -49,3 +49,18 @@ class GoogleEvent(BaseModel):
     summary: Optional[str]
     start: Dict[str, str]
     end: Dict[str, str]
+
+class ChatRequest(BaseModel):
+    
+    message: str
+
+class AdjustmentOut(BaseModel):
+    id: int
+    subject: str
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    type: str  # 'task' or 'adjustment'
+    reason: Optional[str] = None
+    suggestion: Optional[str] = None
+    date: Optional[datetime] = None
+    created_at: Optional[datetime] = None

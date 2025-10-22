@@ -1,37 +1,93 @@
 <template>
-  <div class="login-container d-flex flex-column justify-content-center align-items-center">
-    <h2 class="login-title">Login</h2>
-    <form class="login-form" @submit.prevent="login">
-      <input
-        v-model="email"
-        type="email"
-        placeholder="Email ID"
-        class="form-input"
-        required
-      />
-      <input
-        v-model="password"
-        type="password"
-        placeholder="Password"
-        class="form-input"
-        required
-      />
-      <button type="submit" class="btn btn-primary login-btn">Login</button>
-    </form>
-    <p class="login-message">{{ message }}</p>
+  <div class="login-page">
+    <!-- Starfield background -->
+    <canvas id="starfield"></canvas>
+
+    <!-- Flex container for robot + login -->
+    <div class="login-content">
+      <!-- Dancing Robot Animation -->
+      <div class="robot-container" ref="animationContainer"></div>
+
+      <!-- Login Form -->
+      <div class="login-container d-flex flex-column justify-content-center align-items-center">
+        <h2 class="login-title">Login</h2>
+        <form class="login-form" @submit.prevent="login">
+          <input
+            v-model="email"
+            type="email"
+            placeholder="Email ID"
+            class="form-input"
+            required
+          />
+          <input
+            v-model="password"
+            type="password"
+            placeholder="Password"
+            class="form-input"
+            required
+          />
+          <button type="submit" class="btn btn-primary login-btn">Login</button>
+        </form>
+        <p class="login-message">{{ message }}</p>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
 import API from '../api/api';
+import lottie from 'lottie-web';
+import robotDance from '@/assets/robot_dance.json';
 
 export default {
+  name: 'LoginPage',
   data() {
     return {
       email: '',
       password: '',
       message: ''
     };
+  },
+  mounted() {
+    // Load robot animation
+    lottie.loadAnimation({
+      container: this.$refs.animationContainer,
+      renderer: 'svg',
+      loop: true,
+      autoplay: true,
+      animationData: robotDance,
+    });
+
+    // Starfield animation
+    const canvas = document.getElementById('starfield');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext('2d');
+
+    const stars = [];
+    for (let i = 0; i < 200; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        radius: Math.random() * 1.5,
+        speed: Math.random() * 0.5 + 0.2,
+      });
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0,0,0,0.1)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fff';
+      stars.forEach(star => {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+        ctx.fill();
+        star.y += star.speed;
+        if (star.y > canvas.height) star.y = 0;
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
   },
   methods: {
     async login() {
@@ -61,17 +117,52 @@ export default {
 </script>
 
 <style scoped>
+.login-page {
+  position: relative;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#starfield {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+}
+
+/* Flex container for robot + login */
+.login-content {
+  display: flex;
+  align-items: center;
+  gap: 50px; /* space between robot and form */
+  z-index: 1;
+}
+
+/* Robot on the left */
+.robot-container {
+  width: 300px;
+  flex-shrink: 0;
+}
+
+/* Login form on the right */
 .login-container {
-  min-height: 80vh;
+  min-width: 350px;
+  padding: 2rem;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 15px;
+  text-align: center;
+  color: white;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 2rem;
-  background: linear-gradient(to bottom right, #e3f2fd, #ffffff);
-  text-align: center;
 }
 
+/* Existing login form styles */
 .login-title {
   font-size: 2.5rem;
   font-weight: 700;
@@ -116,6 +207,21 @@ export default {
   margin-top: 1rem;
   font-size: 1rem;
   color: #d32f2f;
+}
+
+/* Responsive for small screens */
+@media (max-width: 768px) {
+  .login-content {
+    flex-direction: column; /* stack vertically */
+    gap: 30px;
+  }
+  .robot-container {
+    width: 200px;
+  }
+  .login-container {
+    min-width: 300px;
+    padding: 1.5rem;
+  }
 }
 
 @media (max-width: 576px) {

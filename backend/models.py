@@ -27,3 +27,16 @@ class Timetable(Base):
     user_id = Column(Integer, ForeignKey("users.id"))
 
     owner = relationship("User", back_populates="timetables")
+
+class DailyAdjustment(Base):
+    __tablename__ = "daily_adjustments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    subject = Column(String, nullable=False)
+    reason = Column(String, nullable=False)
+    suggestion = Column(String, nullable=False)
+    date = Column(Date, default=datetime.now().date())
+    created_at = Column(DateTime, default=datetime.now)
+
+    user = relationship("User")

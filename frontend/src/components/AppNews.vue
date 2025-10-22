@@ -70,7 +70,7 @@ export default {
     },
     setAdvice() {
       switch (this.category) {
-        case "tech":
+        case "technology":
           this.advice = "💡 Stay updated! Explore new gadgets and AI trends.";
           break;
         case "sports":

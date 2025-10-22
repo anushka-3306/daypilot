@@ -10,7 +10,7 @@ import AppNews from '@/components/AppNews.vue'
 import AppReminders from '@/components/AppReminders.vue'
 import AppNotes from '@/components/AppNotes.vue'
 import AppWeather from '@/components/AppWeather.vue'
-
+import ChatBot from '@/components/ChatBot.vue'
 
 
 const routes = [
@@ -28,6 +28,7 @@ const routes = [
         { path: '/dashboard/news', component: AppNews },
          { path: '/dashboard/notes', component: AppNotes },
           { path: '/dashboard/reminders', component: AppReminders },
+           { path: '/dashboard/chatbot', component: ChatBot },
   
 ]
 
