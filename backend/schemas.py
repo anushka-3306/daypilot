@@ -49,3 +49,16 @@ class GoogleEvent(BaseModel):
     summary: Optional[str]
     start: Dict[str, str]
     end: Dict[str, str]
+class ChatRequest(BaseModel):
+    
+    message: str
+
+class AdjustmentOut(BaseModel):
+    id: int
+    reason: str
+    suggestion: str
+    date: date
+    created_at: datetime
+
+    class Config:
+      orm_mode=True

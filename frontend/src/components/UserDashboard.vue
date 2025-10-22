@@ -19,9 +19,11 @@
       <router-link to="/dashboard/weather" class="nav-link">🌦️ Weather</router-link>
       <router-link to="/dashboard/news" class="nav-link">📰 News</router-link>
       <router-link to="/dashboard/calendar" class="nav-link">📆 Calendar</router-link>
+      <router-link to="/dashboard/chatbot" class="nav-link">⚙️ AI_ChatBot</router-link>
       <router-link to="/dashboard/notes" class="nav-link">📝 Notes</router-link>
       <router-link to="/dashboard/reminders" class="nav-link">⏰ Reminders</router-link>
       <router-link to="/dashboard/settings" class="nav-link">⚙️ Settings</router-link>
+      
     </aside>
 
     <!-- 🔹 Main Content Area -->
@@ -30,6 +32,7 @@
   <div class="widget-wrapper">
     <AppTimetable />
   </div>
+  
 </main>
   </div>
 </template>

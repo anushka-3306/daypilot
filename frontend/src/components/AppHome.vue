@@ -1,78 +1,209 @@
 <template>
-  <div class="home-container d-flex flex-column justify-content-center align-items-center text-center">
-    <h1 class="home-title">Welcome to DayPilot</h1>
-    <p class="home-subtitle">Plan your day smartly, we got your back!</p>
-    <div class="home-buttons d-flex flex-column flex-md-row gap-3 mt-4">
-      <router-link to="/login">
-        <button class="btn btn-primary home-btn">Login</button>
-      </router-link>
-      <router-link to="/signup">
-        <button class="btn btn-outline-primary home-btn">Register</button>
-      </router-link>
+  <div class="space-container">
+    <canvas ref="spaceCanvas" class="space-canvas"></canvas>
+
+    <!-- Foreground Content -->
+    <div class="cockpit-ui">
+      <h1 class="title">Welcome to DayPilot</h1>
+      <p class="subtitle">Plan your day smartly, Captain!</p>
+
+      <div class="button-group">
+        <router-link to="/login">
+          <button class="btn primary">Login</button>
+        </router-link>
+        <router-link to="/signup">
+          <button class="btn secondary">Register</button>
+        </router-link>
+      </div>
     </div>
   </div>
 </template>
 
 <script>
-// No logic needed yet
+import * as THREE from "three";
+
+export default {
+  name: "HomePage",
+  mounted() {
+    this.initThreeJS();
+  },
+  methods: {
+    initThreeJS() {
+      const canvas = this.$refs.spaceCanvas;
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(
+        75,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000
+      );
+      camera.position.z = 5;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+
+      // Ambient light for soft glow
+      const light = new THREE.PointLight(0xffffff, 1);
+      light.position.set(5, 5, 5);
+      scene.add(light);
+
+      // 🌟 Stars background
+      const starGeometry = new THREE.BufferGeometry();
+      const starCount = 2000;
+      const starPositions = new Float32Array(starCount * 3);
+
+      for (let i = 0; i < starCount * 3; i++) {
+        starPositions[i] = (Math.random() - 0.5) * 2000;
+      }
+
+      starGeometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(starPositions, 3)
+      );
+
+      const starMaterial = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.7,
+        transparent: true,
+      });
+
+      const stars = new THREE.Points(starGeometry, starMaterial);
+      scene.add(stars);
+
+      // 🌍 Add a rotating planet
+      const planetGeometry = new THREE.SphereGeometry(1, 32, 32);
+      const planetMaterial = new THREE.MeshStandardMaterial({
+        color: 0x2266ff,
+        roughness: 0.7,
+        metalness: 0.3,
+      });
+      const planet = new THREE.Mesh(planetGeometry, planetMaterial);
+      planet.position.set(-3, 1, -5);
+      scene.add(planet);
+
+      // 🪐 Add another planet (smaller and further)
+      const planet2Geometry = new THREE.SphereGeometry(0.5, 32, 32);
+      const planet2Material = new THREE.MeshStandardMaterial({
+        color: 0xff8844,
+        roughness: 0.8,
+        metalness: 0.4,
+      });
+      const planet2 = new THREE.Mesh(planet2Geometry, planet2Material);
+      planet2.position.set(4, -2, -10);
+      scene.add(planet2);
+
+      // ✨ Animation loop
+      const animate = () => {
+        requestAnimationFrame(animate);
+
+        // Slight rotation of planets
+        planet.rotation.y += 0.003;
+        planet2.rotation.y += 0.004;
+
+        // Move stars toward camera (creates "flying" illusion)
+        const positions = starGeometry.attributes.position.array;
+        for (let i = 2; i < positions.length; i += 3) {
+          positions[i] += 1.5;
+          if (positions[i] > 1000) positions[i] = -1000; // reset when passing camera
+        }
+        starGeometry.attributes.position.needsUpdate = true;
+
+        renderer.render(scene, camera);
+      };
+
+      animate();
+
+      // Responsive resize
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    },
+  },
+};
 </script>
 
 <style scoped>
-.home-container {
-  min-height: 100vh;
-  padding: 2rem;
-  padding-bottom: 60px;
-  background: linear-gradient(to bottom right, #e3f2fd, #ffffff);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-}
-
-.home-title {
-  font-size: 3rem;
-  font-weight: 700;
-  margin-top: 3rem;
-}
-
-.home-subtitle {
-  font-size: 1.5rem;
-  font-style: italic;
-  margin-top: 1rem;
-  color: #555;
-}
-
-.home-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.space-container {
+  position: relative;
   width: 100%;
-  max-width: 400px;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.space-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+}
+
+.cockpit-ui {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  z-index: 5;
+  color: #e0f7ff;
+  animation: float 6s ease-in-out infinite;
+}
+
+.title {
+  font-size: 3rem;
+  color: #00bfff;
+  text-shadow: 0 0 25px rgba(0, 191, 255, 0.9);
+}
+
+.subtitle {
+  font-size: 1.5rem;
+  margin-top: 1rem;
+  font-style: italic;
+  color: #aadfff;
+}
+
+.button-group {
   margin-top: 2rem;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
 }
 
-@media (min-width: 768px) {
-  .home-buttons {
-    flex-direction: row;
-    justify-content: center;
-  }
-}
-
-.home-btn {
-  font-size: 1.3rem;
-  padding: 0.75rem 2.5rem;
+.btn {
+  font-size: 1.2rem;
+  padding: 0.8rem 2.2rem;
   border-radius: 0.5rem;
-  transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
-  flex: 1;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
 }
 
-.home-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+.primary {
+  background: #00bfff;
+  border: none;
+  color: white;
 }
 
-.btn-outline-primary {
-  border-width: 2px;
+.secondary {
+  background: transparent;
+  border: 2px solid #00bfff;
+  color: #00bfff;
+}
+
+.btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 30px rgba(0, 191, 255, 0.8);
+}
+
+/* Floating effect for cockpit text */
+@keyframes float {
+  0%, 100% {
+    transform: translate(-50%, -50%) translateY(0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-10px);
+  }
 }
 </style>
