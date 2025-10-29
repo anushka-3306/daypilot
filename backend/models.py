@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey,Date,Time
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey,Date,Time,Boolean
 from .database import Base
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -15,6 +15,7 @@ class User(Base):
     last_login = Column(DateTime, default=datetime.now,nullable=True)
 
     timetables = relationship("Timetable", back_populates="owner")
+    settings = relationship("Settings", back_populates="user", uselist=False)
 
 class Timetable(Base):
     __tablename__ = "timetables"
@@ -40,3 +41,24 @@ class DailyAdjustment(Base):
     created_at = Column(DateTime, default=datetime.now)
 
     user = relationship("User")
+
+
+class Settings(Base):
+    __tablename__ = "settings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True)
+
+   
+
+    # 🔒 Privacy
+    profile_visibility = Column(String, default="public")  # public/private
+    privacy_mode = Column(Boolean, default=False)          # replaces twoFactorEnabled
+
+    # 🔔 Notifications
+    email_notifications = Column(Boolean, default=True)
+    push_notifications = Column(Boolean, default=False)
+    dnd_start = Column(String, default="22:00")
+    dnd_end = Column(String, default="07:00")
+
+    user = relationship("User", back_populates="settings")

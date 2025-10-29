@@ -1,5 +1,8 @@
 <template>
-  <div class="chatbot">
+  <div class="privacy-overlay" v-if="isBlurred">
+  <button @click="unblurred = true">🔓 Show Content</button>
+</div>
+  <div class="chatbot" :class="{ blurred: isBlurred }">
     <h3>💬 AI Chatbot Assistant</h3>
     <div class="chat-window" ref="chatWindow">
       <div
@@ -27,11 +30,17 @@
 import API from "@/api/api";
 
 export default {
+  computed: {
+  isBlurred() {
+    return JSON.parse(localStorage.getItem("privacyMode")) && !this.unblurred;
+  }
+},
   data() {
     return {
       userInput: "",
       messages: JSON.parse(localStorage.getItem("chatMessages")) || [],
       sessionId: localStorage.getItem("chatSessionId") || null,
+      unblurred: false,
     };
   },
   mounted() {
@@ -156,6 +165,27 @@ button {
   border: none;
   border-radius: 8px;
   padding: 8px 12px;
+  cursor: pointer;
+}
+.blurred {
+  filter: blur(8px);
+  pointer-events: none; /* prevents interaction while blurred */
+  user-select: none;
+}
+
+.privacy-overlay {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+}
+
+.privacy-overlay button {
+  padding: 6px 12px;
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
   cursor: pointer;
 }
 </style>

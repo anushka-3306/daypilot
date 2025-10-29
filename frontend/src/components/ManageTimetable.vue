@@ -1,11 +1,11 @@
 <template>
-  <div class="container my-5">
+  <div :class="[ { dark: isDarkMode },'container my-5']">
     <h3 class="fw-bold text-center mb-4 text-primary">Weekly Timetable</h3>
 
     <!-- Timetable Table -->
     <div class="card shadow-sm border border-2 mx-auto" style="max-width: 1000px;">
       <table class="table table-bordered align-middle text-center mb-0">
-        <thead class="table-gradient text-white">
+        <thead class="table-gradient">
           <tr>
             <th scope="col" style="width: 15%">Day</th>
             <th scope="col" style="width: 25%">Subject/Task</th>
@@ -144,6 +144,7 @@
 import API from '@/api/api';
 
 export default {
+   props: ['isDarkMode'],
   data() {
     return {
       days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
@@ -209,6 +210,7 @@ export default {
     editTask(row) {
       this.editId = row.id;
       this.subject = row.subject;
+      this.selectedDay = row.day;
       this.start_time = row.start_time;
       this.end_time = row.end_time;
     },
@@ -217,6 +219,7 @@ export default {
       try {
         await API.put(`/timetable/edit-task/${id}`, {
           subject: this.subject,
+          day: this.selectedDay,
           start_time: this.start_time,
           end_time: this.end_time,
         });
@@ -257,6 +260,10 @@ export default {
 <style scoped>
 .table-gradient {
   background: linear-gradient(135deg, #6f42c1, #d63384);
+}
+.dark {
+  background: linear-gradient(135deg, #0d0d0d, #1c1c1c);
+  color: black;
 }
 button:hover {
   transform: scale(1.05);

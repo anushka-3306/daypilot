@@ -1,5 +1,8 @@
 <template>
-  <div class="widget notes">
+  <div class="privacy-overlay" v-if="isBlurred">
+  <button @click="unblurred = true">🔓 Show Content</button>
+</div>
+  <div :class="{ blurred: isBlurred }" class="widget notes">
     <h3>📝 Quick Notes</h3>
     <textarea 
       v-model="note" 
@@ -17,11 +20,17 @@
 
 <script>
 export default {
+  computed: {
+  isBlurred() {
+    return JSON.parse(localStorage.getItem("privacyMode")) && !this.unblurred;
+  }
+},
   data() {
     return {
       note: localStorage.getItem("note") || "",
       noteSaved: false,
-      focused: false
+      focused: false,
+      unblurred: false,
     };
   },
   methods: {
@@ -44,6 +53,27 @@ export default {
   box-shadow: 0 12px 28px rgba(0,0,0,0.08);
   transition: all 0.3s ease;
   position: relative;
+}
+.blurred {
+  filter: blur(8px);
+  pointer-events: none; /* prevents interaction while blurred */
+  user-select: none;
+}
+
+.privacy-overlay {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+}
+
+.privacy-overlay button {
+  padding: 6px 12px;
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
 .dark .notes {

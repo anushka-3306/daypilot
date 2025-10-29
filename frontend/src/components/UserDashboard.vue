@@ -29,7 +29,7 @@
     <main class="content">
   <!-- Center the timetable card -->
   <div class="widget-wrapper">
-    <AppTimetable />
+    <AppTimetable :isDarkMode="isDarkMode"/>
   </div>
 </main>
   </div>
@@ -41,6 +41,7 @@
 import AppTimetable from "./AppTimetable.vue";
 export default {
   components:{AppTimetable},
+  
   data() {
     return {
       
@@ -79,6 +80,7 @@ export default {
 
     logout() {
       localStorage.removeItem("token");
+      localStorage.removeItem("privacyMode");
       this.$router.push("/");
     },
   },

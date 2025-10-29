@@ -32,14 +32,17 @@
       </div>
     </div>
   </div>
+   <AppFooter />
 </template>
 
 <script>
 import API from '../api/api';
 import lottie from 'lottie-web';
 import robotDance from '@/assets/robot_dance.json';
+import AppFooter from './AppFooter.vue';
 
 export default {
+  components:{AppFooter},
   name: 'LoginPage',
   data() {
     return {
@@ -117,6 +120,7 @@ export default {
 </script>
 
 <style scoped>
+
 .login-page {
   position: relative;
   height: 100vh;

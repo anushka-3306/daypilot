@@ -41,9 +41,7 @@ class UserOut(UserBase):
     class Config:
         orm_mode = True
 
-# -----------------------------
-# Pydantic Schemas
-# -----------------------------
+
 class GoogleEvent(BaseModel):
     id: str
     summary: Optional[str]
@@ -53,6 +51,7 @@ class GoogleEvent(BaseModel):
 class ChatRequest(BaseModel):
     
     message: str
+    session_id: Optional[str] = None
 
 class AdjustmentOut(BaseModel):
     id: int
@@ -64,3 +63,12 @@ class AdjustmentOut(BaseModel):
     suggestion: Optional[str] = None
     date: Optional[datetime] = None
     created_at: Optional[datetime] = None
+
+class SettingsSchema(BaseModel):
+    
+    profileVisibility: str = "public"
+    privacyMode: bool = False
+    emailNotifications: bool = True
+    pushNotifications: bool = False
+    dndStart: str = "22:00"
+    dndEnd: str = "07:00"

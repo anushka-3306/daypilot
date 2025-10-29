@@ -13,24 +13,26 @@ client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 # Connect to Redis
 redis_client = Redis(host='localhost', port=6379, db=0, decode_responses=True)
 
-def get_session_history(session_id: str):
-    """Fetch chat history from Redis"""
-    history_json = redis_client.get(f"chat:{session_id}")
+def get_session_history(user_id: int, session_id: str):
+    """Fetch chat history from Redis for a specific user"""
+    key = f"chat:{user_id}:{session_id}"
+    history_json = redis_client.get(key)
     if history_json:
         return json.loads(history_json)
     return []
 
-def save_session_history(session_id: str, history: list):
-    """Save chat history to Redis with expiration of 1 day"""
-    redis_client.setex(f"chat:{session_id}", 86400, json.dumps(history))  # 86400 sec = 1 day
+def save_session_history(user_id: int, session_id: str, history: list):
+    """Save chat history to Redis with expiration of 1 day for a specific user"""
+    key = f"chat:{user_id}:{session_id}"
+    redis_client.setex(key, 86400, json.dumps(history))  # 86400 sec = 1 day
+
 
 def process_chat_message(db: Session, user_id: int, message: str, session_id: str = None):
     if not session_id:
-        session_id = str(user_id)
+        session_id = f"default"
 
     # Load previous messages
-    chat_history = get_session_history(session_id)
-
+    chat_history = get_session_history(user_id, session_id)
     # Add starter message if new session
     if not chat_history:
         chat_history.append({"role": "assistant", "content": "Hi! I’m DayPilot, your smart academic assistant. 💡 I can help with your schedule or answer general questions."})
@@ -121,6 +123,6 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
     # ---------- Save message to Redis ----------
     chat_history.append({"role": "user", "content": message})
     chat_history.append({"role": "assistant", "content": reply})
-    save_session_history(session_id, chat_history)
+    save_session_history(user_id, session_id, chat_history)
 
     return {"reply": reply, "session_id": session_id}
