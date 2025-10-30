@@ -68,29 +68,28 @@ export default {
   },
   methods: {
     async sendMessage() {
-      if (!this.userInput.trim()) return;
+  if (!this.userInput.trim()) return;
 
-      // Display user message
-      this.messages.push({ text: this.userInput, sender: "user" });
-      const query = this.userInput;
-      this.userInput = "";
+  this.messages.push({ text: this.userInput, sender: "user" });
+  const query = this.userInput;
+  this.userInput = "";
 
-      try {
-        const res = await API.post("/chatbot/", {
-          message: query,
-          session_id: this.sessionId, // optional for Redis session
-        });
+  try {
+    const res = await API.post("/chatbot/", {
+      message: query,
+      session_id: this.sessionId,
+    });
 
-        // Backend should now return: { reply: "...", session_id: "..." }
-        this.messages.push({ text: res.data.reply.reply, sender: "bot" });
-        if (res.data.session_id) this.sessionId = res.data.session_id.session_id;
-      } catch (error) {
-        this.messages.push({
-          text: "⚠️ Sorry, I couldn't process that right now.",
-          sender: "bot",
-        });
-      }
-    },
+    this.messages.push({ text: res.data.reply, sender: "bot" });
+    if (res.data.session_id) this.sessionId = res.data.session_id;
+  } catch (error) {
+    this.messages.push({
+      text: "⚠️ Sorry, I couldn't process that right now.",
+      sender: "bot",
+    });
+  }
+}
+,
     clearChat() {
       this.messages = [];
       localStorage.removeItem("chatMessages");

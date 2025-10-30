@@ -6,7 +6,7 @@ from ..database import get_db
 from ..models import User
 from .users import get_current_user
 
-router = APIRouter()
+router = APIRouter( prefix="/chatbot", tags=["Chatbot"])
 
 @router.post("/")
 def chat_with_bot(
@@ -17,13 +17,11 @@ def chat_with_bot(
     """
     Main endpoint to handle chatbot queries.
     """
-    # Optionally get session_id from request if you want multiple sessions
-    session_id = getattr(request, "session_id", None)
-    
+    session_id = request.session_id  # None if not provided
     response = chatbot.process_chat_message(
         db,
         user_id=current_user.id,
         message=request.message,
         session_id=session_id
     )
-    return {"reply": response}
+    return response  # return dict directly
