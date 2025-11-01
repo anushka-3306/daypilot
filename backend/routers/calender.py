@@ -79,7 +79,7 @@ def oauth2callback(request: Request, state: str = Query(...), db: Session = Depe
         pickle.dump(credentials, f)
 
     # Redirect to frontend
-    return RedirectResponse(url="http://localhost:8080")
+    return RedirectResponse(url="http://localhost:8080/dashboard/calendar")
 
 
 # -----------------------------

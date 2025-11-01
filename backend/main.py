@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import Base, engine
-from .routers import users, timetable,weather,news,calender,chatbot_routes,adjustment_routes,settings
+from .routers import users, timetable,weather,news,calender,chatbot_routes,adjustment_routes,settings,habits
 
 app = FastAPI()
 app.add_middleware(
@@ -21,6 +21,7 @@ app.include_router(calender.router)
 app.include_router(chatbot_routes.router)
 app.include_router(adjustment_routes.router)
 app.include_router(settings.router)
+app.include_router(habits.router)
 @app.get("/")
 def root():
     return {"message": "FastAPI backend running"}

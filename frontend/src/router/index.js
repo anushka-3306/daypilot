@@ -12,6 +12,7 @@ import AppNotes from '@/components/AppNotes.vue'
 import AppWeather from '@/components/AppWeather.vue'
 import ChatBot from '@/components/ChatBot.vue'
 import AppSettings from '@/components/AppSettings.vue'
+import HabitAnalytics from '@/components/HabitAnalytics.vue'
 
 const routes = [
   {
@@ -30,6 +31,7 @@ const routes = [
           { path: '/dashboard/reminders', component: AppReminders },
            { path: '/dashboard/chatbot', component: ChatBot },
            { path: '/dashboard/settings', component: AppSettings },
+            { path: '/dashboard/habits', component: HabitAnalytics  },
   
 ]
 

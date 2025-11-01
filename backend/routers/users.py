@@ -32,7 +32,7 @@ def login_user(user: UserLogin, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Invalid credentials")
     
     access_token = create_access_token({"sub": user.email})
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": access_token, "token_type": "bearer","full_name":logged_user.full_name}
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="users/login")
 

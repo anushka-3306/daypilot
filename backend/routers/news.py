@@ -14,7 +14,7 @@ def get_news(category:str):
     api_key =  os.getenv("NEWS_API_KEY")
     url = f"https://newsapi.org/v2/top-headlines?category={category}&apiKey={api_key}"
     response = requests.get(url)
-    articles = response.json().get("articles", [])[:6]
+    articles = response.json().get("articles", [])[:10]
     if not articles:
         return {"error": "No articles found"}
     

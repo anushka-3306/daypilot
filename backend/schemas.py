@@ -72,3 +72,69 @@ class SettingsSchema(BaseModel):
     pushNotifications: bool = False
     dndStart: str = "22:00"
     dndEnd: str = "07:00"
+
+
+class HabitBase(BaseModel):
+    name: str
+    is_active: Optional[bool] = True
+
+
+
+
+class HabitCreate(HabitBase):
+    """Schema for creating a new habit"""
+    pass
+
+
+class HabitUpdate(BaseModel):
+    """Schema for updating habit details"""
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+
+class HabitOut(HabitBase):
+    """Return habit with ID and creation date"""
+    id: int
+    created_at: date
+
+    class Config:
+        orm_mode = True
+
+
+
+class HabitLogBase(BaseModel):
+    habit_id: int
+    date: date
+    is_completed: bool
+
+
+class HabitLogCreate(HabitLogBase):
+    pass
+
+
+class HabitLogOut(HabitLogBase):
+    id: int
+
+    class Config:
+        orm_mode = True
+
+
+
+class HabitWeekView(BaseModel):
+    """Used for showing habits with weekly completion in dashboard table"""
+    id: int
+    name: str
+    week: Dict[str, bool]  # Example: {"M": True, "T": False, ...}
+
+    class Config:
+        orm_mode = True
+
+
+class HabitAnalyticsOut(BaseModel):
+    """Used for showing progress charts in Analytics tab"""
+    total_habits: int
+    completed_today: int
+    weekly_completion_rate: float
+    streaks: Dict[str, int]  # e.g., {"Drink Water": 5, "Read Book": 3}
+

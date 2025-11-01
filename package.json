@@ -1,8 +1,13 @@
 {
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.54.1",
+    "@primeuix/themes": "^1.2.5",
     "axios": "^1.12.2",
+    "chart.js": "^4.5.1",
     "lottie-web": "^5.13.0",
-    "three": "^0.180.0"
+    "primeicons": "^7.0.0",
+    "primevue": "^4.4.1",
+    "three": "^0.180.0",
+    "vue3-timepicker": "^1.0.0-beta.2"
   }
 }

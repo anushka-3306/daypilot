@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey,Date,Time,Boolean
 from .database import Base
+from datetime import date
 from sqlalchemy.orm import relationship
 from datetime import datetime
 
@@ -16,6 +17,10 @@ class User(Base):
 
     timetables = relationship("Timetable", back_populates="owner")
     settings = relationship("Settings", back_populates="user", uselist=False)
+    # In User model
+    habits = relationship("Habit", back_populates="user", cascade="all, delete-orphan")
+    daily_adjustments = relationship("DailyAdjustment", back_populates="user", cascade="all, delete-orphan")
+
 
 class Timetable(Base):
     __tablename__ = "timetables"
@@ -40,7 +45,7 @@ class DailyAdjustment(Base):
     date = Column(Date, default=datetime.now().date())
     created_at = Column(DateTime, default=datetime.now)
 
-    user = relationship("User")
+    user = relationship("User", back_populates="daily_adjustments")
 
 
 class Settings(Base):
@@ -62,3 +67,26 @@ class Settings(Base):
     dnd_end = Column(String, default="07:00")
 
     user = relationship("User", back_populates="settings")
+
+
+class Habit(Base):
+    __tablename__ = "habits"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    name = Column(String, nullable=False)
+    created_at = Column(Date, default=date.today)
+    is_active = Column(Boolean, default=True)
+
+    logs = relationship("HabitLog", back_populates="habit", cascade="all, delete-orphan")
+    user = relationship("User", back_populates="habits")
+
+class HabitLog(Base):
+    __tablename__ = "habit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    habit_id = Column(Integer, ForeignKey("habits.id"), nullable=False)
+    date = Column(Date, nullable=False)
+    is_completed = Column(Boolean, default=False)
+
+    habit = relationship("Habit", back_populates="logs")

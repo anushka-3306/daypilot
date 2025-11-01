@@ -67,6 +67,7 @@ export default {
         });
         console.log(res);
         this.message = "Signup successful!";
+        
         this.$router.push('/');
       } catch (err) {
         console.error("Signup error:", err);

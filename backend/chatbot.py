@@ -10,11 +10,11 @@ from . import models
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
-# Connect to Redis
+# Redis for chat memory
 redis_client = Redis(host='localhost', port=6379, db=0, decode_responses=True)
 
+# ------------------ REDIS HELPERS ------------------
 def get_session_history(user_id: int, session_id: str):
-    """Fetch chat history from Redis for a specific user"""
     key = f"chat:{user_id}:{session_id}"
     history_json = redis_client.get(key)
     if history_json:
@@ -22,22 +22,23 @@ def get_session_history(user_id: int, session_id: str):
     return []
 
 def save_session_history(user_id: int, session_id: str, history: list):
-    """Save chat history to Redis with expiration of 1 day for a specific user"""
     key = f"chat:{user_id}:{session_id}"
-    redis_client.setex(key, 86400, json.dumps(history))  # 86400 sec = 1 day
+    redis_client.setex(key, 86400, json.dumps(history))
 
 
+# ------------------ CHATBOT CORE ------------------
 def process_chat_message(db: Session, user_id: int, message: str, session_id: str = None):
     if not session_id:
-        session_id = f"default"
+        session_id = "default"
 
-    # Load previous messages
     chat_history = get_session_history(user_id, session_id)
-    # Add starter message if new session
     if not chat_history:
-        chat_history.append({"role": "assistant", "content": "Hi! I’m DayPilot, your smart academic assistant. 💡 I can help with your schedule or answer general questions."})
+        chat_history.append({
+            "role": "assistant",
+            "content": "Hi! I’m DayPilot, your smart academic assistant. 💡 How can I help you today?"
+        })
 
-    # ---------- Fetch today's schedule ----------
+    # ---------- Fetch today’s schedule ----------
     today_str = date.today().strftime("%A")
     todays_tasks = db.query(models.Timetable).filter(
         models.Timetable.user_id == user_id,
@@ -58,69 +59,111 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
     if not schedule_summary:
         schedule_summary = "No tasks scheduled for today."
 
+    # ---------- User habits ----------
+    user_habits = db.query(models.Habit).filter(models.Habit.user_id == user_id).all()
+    habit_summary = ", ".join([h.name for h in user_habits]) if user_habits else "No habits set."
+
     # ---------- System prompt ----------
     system_prompt = f"""
-    You are DayPilot, a friendly and smart academic assistant.
-    The user's schedule for today:
+    You are DayPilot, a smart academic assistant.
+
+    Today's schedule:
     {schedule_summary}
 
-    You should:
-    1. Answer general knowledge questions like ChatGPT.
-    2. Understand the conversation context and respond naturally to yes/no or follow-ups.
-    3. Advise on cancelled/rescheduled tasks or suggest productive/relaxing activities.
+    User habits:
+    {habit_summary}
+
+    You can:
+    1. Answer normal questions (like ChatGPT).
+    2. Manage schedule: detect cancel/reschedule, and edit if reason/time changes.
+    3. Give reminders about habits.
     """
 
     messages = [{"role": "system", "content": system_prompt}] + chat_history + [{"role": "user", "content": message}]
 
-    # ---------- Generate AI reply ----------
+    # ---------- AI reply ----------
     response = client.chat.completions.create(
         model="llama-3.3-70b-versatile",
         messages=messages
     )
     reply = response.choices[0].message.content.strip()
 
-    # ---------- Detect schedule adjustment ----------
+    # ---------- Check if message relates to schedule ----------
     classification = client.chat.completions.create(
         model="llama-3.1-8b-instant",
         messages=[
-            {"role": "system", "content": "Does this message indicate a schedule adjustment (cancelled/rescheduled lecture or health issue)? Answer only 'yes' or 'no'."},
+            {
+                "role": "system",
+                "content": "Classify the message as one of: 'cancel', 'reschedule', 'edit', or 'other'."
+            },
             {"role": "user", "content": message}
         ]
     )
-    is_adjustment = classification.choices[0].message.content.lower().strip() == "yes"
+    message_type = classification.choices[0].message.content.lower().strip()
 
-    if is_adjustment:
-        task_analysis = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
-            messages=[
-                {"role": "system", "content": (
-                    "Extract the subject, time (if mentioned), and reason for the adjustment. "
-                    "Reply strictly in JSON like: "
-                    '{"subject": "WPC", "day": "today", "time": "10-12", "reason": "Lecture cancelled"}'
-                )},
-                {"role": "user", "content": message}
-            ]
-        )
+    # ---------- Handle schedule adjustments ----------
+    if message_type in ["cancel", "reschedule", "edit"]:
         try:
+            task_analysis = client.chat.completions.create(
+                model="llama-3.1-8b-instant",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Extract subject, old_time, new_time, and reason from the user's message. "
+                            "Respond in JSON like: "
+                            '{"subject": "WPC", "old_time": "10-12", "new_time": "3-5", "reason": "faculty meeting"}'
+                        )
+                    },
+                    {"role": "user", "content": message}
+                ]
+            )
             info = json.loads(task_analysis.choices[0].message.content)
-            subject = info.get("subject", "Adjustment")
-            reason = info.get("reason", "Schedule adjustment")
         except Exception:
-            subject = "Adjustment"
-            reason = "Schedule adjustment"
+            info = {}
 
-        adjustment = models.DailyAdjustment(
-            user_id=user_id,
-            subject=subject,
-            reason=reason,
-            suggestion=reply,
-            date=date.today(),
-            created_at=datetime.now()
-        )
-        db.add(adjustment)
+        subject = info.get("subject", "Unknown Subject")
+        old_time = info.get("old_time")
+        new_time = info.get("new_time")
+        reason = info.get("reason", "Schedule adjustment")
+
+        # Check if DailyAdjustment exists for this subject today
+        adjustment = db.query(models.DailyAdjustment).filter(
+            models.DailyAdjustment.user_id == user_id,
+            models.DailyAdjustment.subject == subject,
+            models.DailyAdjustment.date == date.today()
+        ).first()
+
+        if adjustment:
+            # Update existing record
+            if message_type == "cancel":
+                adjustment.reason = f"{reason} (Cancelled)"
+            elif message_type == "reschedule":
+                adjustment.reason = f"{reason} (Rescheduled to {new_time})" if new_time else reason
+            elif message_type == "edit":
+                adjustment.reason = reason
+            adjustment.suggestion = reply
+            adjustment.created_at = datetime.now()
+        else:
+            # Create new record
+            reason_text = reason
+            if message_type == "cancel":
+                reason_text += " (Cancelled)"
+            elif message_type == "reschedule" and new_time:
+                reason_text += f" (Rescheduled to {new_time})"
+
+            adjustment = models.DailyAdjustment(
+                user_id=user_id,
+                subject=subject,
+                reason=reason_text,
+                suggestion=reply,
+                date=date.today(),
+                created_at=datetime.now()
+            )
+            db.add(adjustment)
         db.commit()
 
-    # ---------- Save message to Redis ----------
+    # ---------- Save history ----------
     chat_history.append({"role": "user", "content": message})
     chat_history.append({"role": "assistant", "content": reply})
     save_session_history(user_id, session_id, chat_history)

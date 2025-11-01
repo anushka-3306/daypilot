@@ -102,6 +102,7 @@ export default {
 
         if (res.data.access_token) {
           localStorage.setItem('token', res.data.access_token);
+          localStorage.setItem("fullName",res.data.full_name);
           this.message = "Login successful!";
           this.$router.push('/dashboard');
         } else {
