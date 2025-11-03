@@ -54,44 +54,17 @@
           <!-- Robot Mascot -->
           <div class="robot-section">
             <div class="robot-container">
-              <div class="robot-mascot" :class="{ talking: isTyping }">
-                <!-- Robot Head -->
-                <div class="robot-head">
-                  <!-- Antenna -->
-                  <div class="antenna">
-                    <div class="antenna-ball"></div>
-                  </div>
-                  
-                  <!-- Face -->
-                  <div class="robot-face">
-                    <div class="robot-eyes">
-                      <div class="eye left-eye"></div>
-                      <div class="eye right-eye"></div>
-                    </div>
-                    <div class="robot-mouth"></div>
-                  </div>
-                </div>
+  <div ref="lottieContainer" class="lottie-robot"></div>
 
-                <!-- Robot Body -->
-                <div class="robot-body">
-                  <div class="body-light"></div>
-                </div>
+  <div class="robot-info">
+    <h3>DayPilot Assistant</h3>
+    <div class="status-indicator">
+      <span class="status-dot"></span>
+      <span>Online & Ready</span>
+    </div>
+  </div>
+</div>
 
-                <!-- Robot Arms -->
-                <div class="robot-arms">
-                  <div class="arm left-arm"></div>
-                  <div class="arm right-arm"></div>
-                </div>
-              </div>
-
-              <div class="robot-info">
-                <h3>DayPilot Assistant</h3>
-                <div class="status-indicator">
-                  <span class="status-dot"></span>
-                  <span>Online & Ready</span>
-                </div>
-              </div>
-            </div>
 
             <!-- Quick Actions -->
             <div class="quick-actions">
@@ -158,7 +131,7 @@
                   :class="['message-wrapper', msg.sender]"
                 >
                   <div class="message-bubble">
-                    <p class="message-text">{{ msg.text }}</p>
+                    <p class="message-text" v-html="formatMarkdown(msg.text)"></p>
                     <span class="message-time">{{ msg.time }}</span>
                   </div>
                 </div>
@@ -201,14 +174,17 @@
 
 <script>
 import API from "@/api/api";
-
+import lottie from "lottie-web";
+import robotAnimation from "@/assets/robot-chat.json";
+import { marked } from "marked";
 export default {
   props: ['isDarkMode'],
   data() {
     return {
       userInput: "",
       messages: [],
-      sessionId: localStorage.getItem("chatSessionId") || null,
+      sessionId: localStorage.getItem("chatSessionId") ||
+     `session_${(JSON.parse(localStorage.getItem("user") || "{}").id) || "guest"}_${Date.now()}`,
       unblurred: false,
       localDarkMode: JSON.parse(localStorage.getItem("darkMode")) || false,
       isTyping: false,
@@ -232,12 +208,14 @@ export default {
     },
 
     messages: {
-      handler(newMessages) {
-        localStorage.setItem("chatMessages", JSON.stringify(newMessages));
-        this.scrollToBottom();
-      },
-      deep: true,
+    handler(newMessages) {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const userId = user.id || "guest";
+      localStorage.setItem(`chatMessages_${userId}`, JSON.stringify(newMessages));
+      this.scrollToBottom();
     },
+    deep: true,
+  },
 
     sessionId(newId) {
       localStorage.setItem("chatSessionId", newId);
@@ -245,33 +223,44 @@ export default {
   },
 
   methods: {
-    initializeChat() {
-      const storedMessages = JSON.parse(localStorage.getItem("chatMessages"));
-      
-      if (storedMessages && storedMessages.length > 0) {
-        this.messages = storedMessages;
-      } else {
-        // Initial greeting
-        const greeting = this.getGreeting();
-        const welcomeMessage = {
-          text: `${greeting} I'm DayPilot, your smart productivity assistant! 🤖`,
-          sender: "bot",
-          time: this.getCurrentTime()
-        };
-        
-        const introMessage = {
-          text: `I can help you manage your schedule, track habits, and boost your productivity. What would you like to know?`,
-          sender: "bot",
-          time: this.getCurrentTime()
-        };
+    formatMarkdown(text) {
 
-        this.messages.push(welcomeMessage);
-        
-        setTimeout(() => {
-          this.messages.push(introMessage);
-        }, 1000);
-      }
+      return marked(text || "");
+
     },
+    initializeChat() {
+  // Get current user ID from localStorage
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const userId = user.id || "guest";
+
+  // Load chat messages specific to this user
+  const storedMessages = JSON.parse(localStorage.getItem(`chatMessages_${userId}`) || "[]");
+
+  if (storedMessages.length > 0) {
+    this.messages = storedMessages;
+  } else {
+    // Initial greeting
+    const greeting = this.getGreeting();
+    const welcomeMessage = {
+      text: `${greeting} I'm DayPilot, your smart productivity assistant! 🤖`,
+      sender: "bot",
+      time: this.getCurrentTime()
+    };
+    
+    const introMessage = {
+      text: `I can help you manage your schedule, track habits, and boost your productivity. What would you like to know?`,
+      sender: "bot",
+      time: this.getCurrentTime()
+    };
+
+    this.messages.push(welcomeMessage);
+    
+    setTimeout(() => {
+      this.messages.push(introMessage);
+    }, 1000);
+  }
+}
+,
 
     getGreeting() {
       const hour = new Date().getHours();
@@ -342,10 +331,23 @@ export default {
       }
     },
 
+     
     sendQuickMessage(message) {
       this.userInput = message;
       this.sendMessage();
     },
+
+    initLottie() {
+  if (this.$refs.lottieContainer) {
+    this.robotAnimInstance = lottie.loadAnimation({
+      container: this.$refs.lottieContainer,
+      renderer: "svg",
+      loop: true,
+      autoplay: true,
+      animationData: robotAnimation,
+    });
+  }
+},
 
     clearChat() {
       if (confirm("Clear all chat history?")) {
@@ -380,7 +382,7 @@ export default {
   mounted() {
     this.initializeChat();
     this.scrollToBottom();
-
+    this.initLottie();
     window.addEventListener('storage', this.handleStorageChange);
     window.addEventListener('darkModeChanged', this.handleDarkModeChange);
     
@@ -393,11 +395,25 @@ export default {
   beforeUnmount() {
     window.removeEventListener('storage', this.handleStorageChange);
     window.removeEventListener('darkModeChanged', this.handleDarkModeChange);
+    if (this.robotAnimInstance) this.robotAnimInstance.destroy();
+
   },
 };
 </script>
 
 <style scoped>
+.lottie-robot {
+  width: 180px;
+  height: 180px;
+  margin: 0 auto 24px;
+  animation: float-robot 3s ease-in-out infinite;
+}
+
+@keyframes float-robot {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
 .chatbot-page {
   min-height: 100vh;
   background: linear-gradient(135deg, #f8fafc 0%, #e8f1f8 100%);

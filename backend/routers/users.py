@@ -28,11 +28,20 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)):
 @router.post("/login")
 def login_user(user: UserLogin, db: Session = Depends(get_db)):
     logged_user = db.query(User).filter(User.email == user.email).first()
-    if not user or not verify_password(user.password, logged_user.password):
+
+    if not logged_user or not verify_password(user.password, logged_user.password):
         raise HTTPException(status_code=400, detail="Invalid credentials")
-    
+    logged_user.last_login=datetime.now()
+    db.commit()
     access_token = create_access_token({"sub": user.email})
-    return {"access_token": access_token, "token_type": "bearer","full_name":logged_user.full_name}
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "id": logged_user.id,                # ✅ add this
+        "full_name": logged_user.full_name,  # already there
+        "email": logged_user.email           # optional but nice to include
+    }
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="users/login")
 

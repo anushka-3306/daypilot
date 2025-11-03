@@ -24,4 +24,6 @@ def chat_with_bot(
         message=request.message,
         session_id=session_id
     )
+    print(f"🔑 Redis key used: chat:{current_user.id}:{session_id}")
+    print(f"👤 Processing message for user_id={current_user.id}")
     return response  # return dict directly

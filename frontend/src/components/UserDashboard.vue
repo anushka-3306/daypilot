@@ -128,14 +128,14 @@
           </span>
           <span class="nav-text">Analytics</span>
         </router-link>
-        <router-link to="/dashboard/reminders" class="nav-link" @click="closeSidebarOnMobile">
+        <router-link to="/dashboard/quick-links" class="nav-link" @click="closeSidebarOnMobile">
           <span class="nav-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
+           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
           </span>
-          <span class="nav-text">Reminders</span>
+          <span class="nav-text">Quick Links</span>
         </router-link>
         <router-link to="/dashboard/settings" class="nav-link" @click="closeSidebarOnMobile">
           <span class="nav-icon">
@@ -177,6 +177,8 @@
       </div>
     </main>
   </div>
+
+  
 </template>
 
 <script>
@@ -184,31 +186,38 @@ import AppTimetable from "./AppTimetable.vue";
 import HabitTracker from "./HabitTracker.vue";
 
 export default {
-  components: { AppTimetable, HabitTracker },
+  components: { AppTimetable, HabitTracker},
   
   data() {
-    return {
-      isDarkMode: JSON.parse(localStorage.getItem("darkMode")) || false,
-      isSidebarOpen: window.innerWidth > 768,
-      isMobile: window.innerWidth <= 768,
-      currentDay: '',
-      currentDate: '',
-      name:localStorage.getItem("fullName")
-    };
+  return {
+    isDarkMode: JSON.parse(localStorage.getItem("darkMode")) || false,
+    isSidebarOpen: window.innerWidth > 768,
+    isMobile: window.innerWidth <= 768,
+    currentDay: '',
+    currentDate: '',
+  };
+},
+computed: {
+  userName() {
+    const user = JSON.parse(localStorage.getItem("user"));
+    return user ? user.full_name : "Guest";
   },
-  computed: {
-    greetingMessage() {
-      const hrs = new Date().getHours();
-      if (hrs < 12) return `Good Morning ${this.name}!`;
-      if (hrs < 18) return `Good Afternoon ${this.name}!`;
-      return `Good Evening ${this.name}!`;
-    },
-  },
+  greetingMessage() {
+    const hrs = new Date().getHours();
+    const name = this.userName; // ✅ use computed property here
+    if (hrs < 12) return `Good Morning ${name}!`;
+    if (hrs < 18) return `Good Afternoon ${name}!`;
+    return `Good Evening ${name}!`;
+  }
+}
+,
 
   mounted() {
     this.updateDate();
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
+    
+    
   },
 
   beforeUnmount() {
@@ -262,9 +271,13 @@ export default {
     logout() {
       localStorage.removeItem("token");
       localStorage.removeItem("fullName");
+      localStorage.removeItem("chatMessages");
+      localStorage.removeItem("chatSessionId");
       localStorage.removeItem("privacyMode");
+      localStorage.removeItem("user"); // ✅ remove stored user info too
       this.$router.push("/");
-    },
+},
+
   },
 };
 </script>

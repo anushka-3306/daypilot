@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr,HttpUrl,Field
 from datetime import datetime,date,time
 from typing import List, Optional,Dict
 
@@ -65,13 +65,25 @@ class AdjustmentOut(BaseModel):
     created_at: Optional[datetime] = None
 
 class SettingsSchema(BaseModel):
-    
-    profileVisibility: str = "public"
-    privacyMode: bool = False
-    emailNotifications: bool = True
-    pushNotifications: bool = False
-    dndStart: str = "22:00"
-    dndEnd: str = "07:00"
+    # 🔒 Privacy & Profile
+    profileVisibility: Optional[str] = Field(default="public", description="public or private")
+    privacyMode: Optional[bool] = Field(default=False, description="Privacy mode enabled or not")
+
+    # 🔔 Notifications
+    emailNotifications: Optional[bool] = Field(default=True)
+    pushNotifications: Optional[bool] = Field(default=False)
+    timetableNotifications: Optional[bool] = Field(default=True)
+    habitNotifications: Optional[bool] = Field(default=True)
+    dailyEmailReport: Optional[bool] = Field(default=True)
+
+    # ⏰ Time preferences
+    dndStart: Optional[str] = Field(default="22:00", description="Do not disturb start time in HH:MM format")
+    dndEnd: Optional[str] = Field(default="07:00", description="Do not disturb end time in HH:MM format")
+    dailyEmailTime: Optional[str] = Field(default="21:30", description="Daily email report time in HH:MM format")
+    habitReminderTime: Optional[str] = Field(default="08:00", description="Habit reminder time in HH:MM format")
+
+    class Config:
+        orm_mode = True
 
 
 class HabitBase(BaseModel):
@@ -138,3 +150,16 @@ class HabitAnalyticsOut(BaseModel):
     weekly_completion_rate: float
     streaks: Dict[str, int]  # e.g., {"Drink Water": 5, "Read Book": 3}
 
+class QuickLinkBase(BaseModel):
+    title: str
+    url: HttpUrl
+    icon: Optional[str] = None
+
+class QuickLinkCreate(QuickLinkBase):
+    pass
+
+class QuickLinkResponse(QuickLinkBase):
+    id: int
+
+    class Config:
+        orm_mode = True

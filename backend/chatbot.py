@@ -29,7 +29,7 @@ def save_session_history(user_id: int, session_id: str, history: list):
 # ------------------ CHATBOT CORE ------------------
 def process_chat_message(db: Session, user_id: int, message: str, session_id: str = None):
     if not session_id:
-        session_id = "default"
+        session_id = f"default_{user_id}"
 
     chat_history = get_session_history(user_id, session_id)
     if not chat_history:
@@ -65,19 +65,33 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
 
     # ---------- System prompt ----------
     system_prompt = f"""
-    You are DayPilot, a smart academic assistant.
+            You are **DayPilot**, a friendly and smart academic assistant. 💡  
+            Always reply in a clear, structured, and conversational tone using **markdown formatting** and **appropriate emojis**.
 
-    Today's schedule:
-    {schedule_summary}
+            🗓️ Today's schedule:
+            {schedule_summary}
 
-    User habits:
-    {habit_summary}
+            🏃‍♂️ User habits:
+            {habit_summary}
 
-    You can:
-    1. Answer normal questions (like ChatGPT).
-    2. Manage schedule: detect cancel/reschedule, and edit if reason/time changes.
-    3. Give reminders about habits.
-    """
+            Your capabilities:
+            1. 💬 Answer general questions like ChatGPT.
+            2. 🕒 Manage schedule — detect cancel, reschedule, or edit requests.
+            3. 📅 Mention updated schedule details clearly.
+            4. ✨ Always make replies visually neat (bold headings, bullet points, emojis).
+
+            🎨 Format rules:
+            - Use **bold** for subject names.
+            - Use emojis like ⏰, ❌, 🔄, ✅, 📘 when relevant.
+            - Use short sentences and natural tone.
+            - When summarizing schedule or events, show them in a list format.
+
+            Example style:
+            "✅ **Maths class cancelled!**
+            ⏰ It was scheduled from 10:00–11:00.
+            Reason: Faculty meeting.
+            Enjoy your free slot! 😄"
+            """
 
     messages = [{"role": "system", "content": system_prompt}] + chat_history + [{"role": "user", "content": message}]
 
@@ -92,17 +106,23 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
     classification = client.chat.completions.create(
         model="llama-3.1-8b-instant",
         messages=[
-            {
-                "role": "system",
-                "content": "Classify the message as one of: 'cancel', 'reschedule', 'edit', or 'other'."
+           {
+            "role": "system",
+            "content": "Classify the message as one of: 'cancel', 'reschedule', 'edit', 'show_schedule', 'show_habits', or 'other'."
             },
             {"role": "user", "content": message}
         ]
     )
     message_type = classification.choices[0].message.content.lower().strip()
+    if message_type == "show_schedule":
+       reply = f"🗓️ Here's your schedule for today:\n{schedule_summary}"
+    elif message_type == "show_habits":
+       reply = f"🏃‍♀️ Your active habits are: {habit_summary}"
 
     # ---------- Handle schedule adjustments ----------
-    if message_type in ["cancel", "reschedule", "edit"]:
+    from sqlalchemy import func
+
+    if any(x in message_type for x in ["cancel", "reschedule", "edit"]):
         try:
             task_analysis = client.chat.completions.create(
                 model="llama-3.1-8b-instant",
@@ -111,57 +131,57 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
                         "role": "system",
                         "content": (
                             "Extract subject, old_time, new_time, and reason from the user's message. "
-                            "Respond in JSON like: "
+                            "Respond ONLY in valid JSON like: "
                             '{"subject": "WPC", "old_time": "10-12", "new_time": "3-5", "reason": "faculty meeting"}'
                         )
                     },
                     {"role": "user", "content": message}
                 ]
             )
-            info = json.loads(task_analysis.choices[0].message.content)
-        except Exception:
+            raw_json = task_analysis.choices[0].message.content
+            print("🔍 Raw Groq JSON:", raw_json)
+            info = json.loads(raw_json)
+        except Exception as e:
+            print("❌ JSON parsing failed:", e)
             info = {}
 
-        subject = info.get("subject", "Unknown Subject")
-        old_time = info.get("old_time")
+        subject = info.get("subject", "").strip() or "Unknown Subject"
         new_time = info.get("new_time")
         reason = info.get("reason", "Schedule adjustment")
 
-        # Check if DailyAdjustment exists for this subject today
         adjustment = db.query(models.DailyAdjustment).filter(
             models.DailyAdjustment.user_id == user_id,
-            models.DailyAdjustment.subject == subject,
+            func.lower(models.DailyAdjustment.subject) == subject.lower(),
             models.DailyAdjustment.date == date.today()
         ).first()
 
         if adjustment:
-            # Update existing record
-            if message_type == "cancel":
-                adjustment.reason = f"{reason} (Cancelled)"
-            elif message_type == "reschedule":
-                adjustment.reason = f"{reason} (Rescheduled to {new_time})" if new_time else reason
-            elif message_type == "edit":
+            if "cancel" in message_type:
+                adjustment.reason = f"(Cancelled)"
+            elif "reschedule" in message_type:
+                adjustment.reason = f"(Rescheduled to {new_time})"
+            else:
                 adjustment.reason = reason
             adjustment.suggestion = reply
             adjustment.created_at = datetime.now()
         else:
-            # Create new record
-            reason_text = reason
-            if message_type == "cancel":
-                reason_text += " (Cancelled)"
-            elif message_type == "reschedule" and new_time:
-                reason_text += f" (Rescheduled to {new_time})"
-
             adjustment = models.DailyAdjustment(
                 user_id=user_id,
                 subject=subject,
-                reason=reason_text,
+                reason=f"(Cancelled)" if "cancel" in message_type else reason,
                 suggestion=reply,
                 date=date.today(),
                 created_at=datetime.now()
             )
             db.add(adjustment)
-        db.commit()
+        
+        try:
+            db.commit()
+            print("✅ Adjustment saved for:", subject)
+        except Exception as e:
+            db.rollback()
+            print("❌ Commit failed:", e)
+
 
     # ---------- Save history ----------
     chat_history.append({"role": "user", "content": message})
