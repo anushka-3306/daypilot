@@ -32,3 +32,7 @@ python-dotenv==1.0.1
 
 # --- AI / Chatbot Integrations ---
 groq==0.8.0               # For Groq API client
+
+apscheduler
+fastapi_mail
+pywebpush
