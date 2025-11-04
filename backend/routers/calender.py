@@ -96,8 +96,13 @@ def get_google_events(current_user: User = Depends(get_current_user)):
         credentials = pickle.load(f)
 
     service = build("calendar", "v3", credentials=credentials)
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc).isoformat()
+
     events_result = service.events().list(
         calendarId="primary",
+        timeMin=now,
         maxResults=10,
         singleEvents=True,
         orderBy="startTime",

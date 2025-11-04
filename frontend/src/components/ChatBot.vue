@@ -54,17 +54,31 @@
           <!-- Robot Mascot -->
           <div class="robot-section">
             <div class="robot-container">
-  <div ref="lottieContainer" class="lottie-robot"></div>
+              <div ref="lottieContainer" class="lottie-robot"></div>
+              <div class="robot-info">
+                <h3>DayPilot Assistant</h3>
+                <div class="status-indicator">
+                  <span class="status-dot"></span>
+                  <span>Online & Ready</span>
+                </div>
+              </div>
+            </div>
 
-  <div class="robot-info">
-    <h3>DayPilot Assistant</h3>
-    <div class="status-indicator">
-      <span class="status-dot"></span>
-      <span>Online & Ready</span>
-    </div>
-  </div>
-</div>
-
+            <!-- Voice Settings -->
+            <div class="voice-settings">
+              <h4>Voice Settings</h4>
+              <div class="setting-item">
+                <label>
+                  <input type="checkbox" v-model="autoPlayVoice" />
+                  Auto-play voice responses
+                </label>
+              </div>
+              <div class="setting-item">
+                <label>Voice Speed</label>
+                <input type="range" v-model="voiceSpeed" min="0.5" max="2" step="0.1" class="speed-slider" />
+                <span class="speed-value">{{ voiceSpeed }}x</span>
+              </div>
+            </div>
 
             <!-- Quick Actions -->
             <div class="quick-actions">
@@ -132,7 +146,24 @@
                 >
                   <div class="message-bubble">
                     <p class="message-text" v-html="formatMarkdown(msg.text)"></p>
-                    <span class="message-time">{{ msg.time }}</span>
+                    <div class="message-footer">
+                      <span class="message-time">{{ msg.time }}</span>
+                      <button 
+                        v-if="msg.sender === 'bot'" 
+                        @click="speakMessage(msg.text)"
+                        class="speak-btn"
+                        :class="{ speaking: currentlySpeaking === index }"
+                      >
+                        <svg v-if="currentlySpeaking !== index" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        </svg>
+                        <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="6" y="4" width="4" height="16"></rect>
+                          <rect x="14" y="4" width="4" height="16"></rect>
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -149,14 +180,36 @@
               </div>
 
               <div class="chat-input-area">
+                <!-- Voice Recording Indicator -->
+                <div v-if="isRecording" class="recording-indicator">
+                  <div class="recording-pulse"></div>
+                  <span>Recording... Tap to stop</span>
+                </div>
+
                 <div class="input-container">
                   <input
                     v-model="userInput"
                     placeholder="Type your message..."
                     @keyup.enter="sendMessage"
                     class="chat-input"
+                    :disabled="isRecording"
                   />
-                  <button @click="sendMessage" class="send-btn" :disabled="!userInput.trim()">
+                  <button 
+                    @click="toggleRecording" 
+                    :class="['voice-btn', { recording: isRecording }]"
+                    :title="isRecording ? 'Stop recording' : 'Start voice input'"
+                  >
+                    <svg v-if="!isRecording" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                      <line x1="12" y1="19" x2="12" y2="23"></line>
+                      <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                    <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                      <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                    </svg>
+                  </button>
+                  <button @click="sendMessage" class="send-btn" :disabled="!userInput.trim() || isRecording">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="22" y1="2" x2="11" y2="13"></line>
                       <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -177,6 +230,7 @@ import API from "@/api/api";
 import lottie from "lottie-web";
 import robotAnimation from "@/assets/robot-chat.json";
 import { marked } from "marked";
+
 export default {
   props: ['isDarkMode'],
   data() {
@@ -184,11 +238,19 @@ export default {
       userInput: "",
       messages: [],
       sessionId: localStorage.getItem("chatSessionId") ||
-     `session_${(JSON.parse(localStorage.getItem("user") || "{}").id) || "guest"}_${Date.now()}`,
+        `session_${(JSON.parse(localStorage.getItem("user") || "{}").id) || "guest"}_${Date.now()}`,
       unblurred: false,
       localDarkMode: JSON.parse(localStorage.getItem("darkMode")) || false,
       isTyping: false,
-      userName: localStorage.getItem("fullName") || "User",
+      userName: JSON.parse(localStorage.getItem("user")).full_name || "User",
+      
+      // Voice features
+      isRecording: false,
+      recognition: null,
+      synthesis: null,
+      autoPlayVoice: JSON.parse(localStorage.getItem("autoPlayVoice")) ?? true,
+      voiceSpeed: parseFloat(localStorage.getItem("voiceSpeed")) || 1.0,
+      currentlySpeaking: null,
     };
   },
 
@@ -208,59 +270,61 @@ export default {
     },
 
     messages: {
-    handler(newMessages) {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      const userId = user.id || "guest";
-      localStorage.setItem(`chatMessages_${userId}`, JSON.stringify(newMessages));
-      this.scrollToBottom();
+      handler(newMessages) {
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        const userId = user.id || "guest";
+        localStorage.setItem(`chatMessages_${userId}`, JSON.stringify(newMessages));
+        this.scrollToBottom();
+      },
+      deep: true,
     },
-    deep: true,
-  },
 
     sessionId(newId) {
       localStorage.setItem("chatSessionId", newId);
     },
+
+    autoPlayVoice(newVal) {
+      localStorage.setItem("autoPlayVoice", JSON.stringify(newVal));
+    },
+
+    voiceSpeed(newVal) {
+      localStorage.setItem("voiceSpeed", newVal);
+    }
   },
 
   methods: {
     formatMarkdown(text) {
-
       return marked(text || "");
-
     },
+
     initializeChat() {
-  // Get current user ID from localStorage
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
-  const userId = user.id || "guest";
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const userId = user.id || "guest";
+      const storedMessages = JSON.parse(localStorage.getItem(`chatMessages_${userId}`) || "[]");
 
-  // Load chat messages specific to this user
-  const storedMessages = JSON.parse(localStorage.getItem(`chatMessages_${userId}`) || "[]");
+      if (storedMessages.length > 0) {
+        this.messages = storedMessages;
+      } else {
+        const greeting = this.getGreeting();
+        const welcomeMessage = {
+          text: `${greeting} I'm DayPilot, your smart productivity assistant! 🤖`,
+          sender: "bot",
+          time: this.getCurrentTime()
+        };
+        
+        const introMessage = {
+          text: `I can help you manage your schedule, track habits, and boost your productivity. You can type or use voice input! 🎤`,
+          sender: "bot",
+          time: this.getCurrentTime()
+        };
 
-  if (storedMessages.length > 0) {
-    this.messages = storedMessages;
-  } else {
-    // Initial greeting
-    const greeting = this.getGreeting();
-    const welcomeMessage = {
-      text: `${greeting} I'm DayPilot, your smart productivity assistant! 🤖`,
-      sender: "bot",
-      time: this.getCurrentTime()
-    };
-    
-    const introMessage = {
-      text: `I can help you manage your schedule, track habits, and boost your productivity. What would you like to know?`,
-      sender: "bot",
-      time: this.getCurrentTime()
-    };
-
-    this.messages.push(welcomeMessage);
-    
-    setTimeout(() => {
-      this.messages.push(introMessage);
-    }, 1000);
-  }
-}
-,
+        this.messages.push(welcomeMessage);
+        
+        setTimeout(() => {
+          this.messages.push(introMessage);
+        }, 1000);
+      }
+    },
 
     getGreeting() {
       const hour = new Date().getHours();
@@ -305,7 +369,6 @@ export default {
           session_id: this.sessionId,
         });
 
-        // Simulate thinking delay
         await new Promise(resolve => setTimeout(resolve, 800));
 
         this.isTyping = false;
@@ -321,6 +384,12 @@ export default {
         if (res.data.session_id) {
           this.sessionId = res.data.session_id;
         }
+
+        // Auto-play voice response
+        if (this.autoPlayVoice) {
+          await this.$nextTick();
+          this.speakMessage(res.data.reply, this.messages.length - 1);
+        }
       } catch (error) {
         this.isTyping = false;
         this.messages.push({
@@ -331,28 +400,168 @@ export default {
       }
     },
 
-     
     sendQuickMessage(message) {
       this.userInput = message;
       this.sendMessage();
     },
 
-    initLottie() {
-  if (this.$refs.lottieContainer) {
-    this.robotAnimInstance = lottie.loadAnimation({
-      container: this.$refs.lottieContainer,
-      renderer: "svg",
-      loop: true,
-      autoplay: true,
-      animationData: robotAnimation,
-    });
+    // Voice Input Methods
+    initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      
+      if (!SpeechRecognition) {
+        console.warn("Speech recognition not supported");
+        return false;
+      }
+
+      this.recognition = new SpeechRecognition();
+      this.recognition.continuous = false;
+      this.recognition.interimResults = false;
+      this.recognition.lang = 'en-US';
+
+      this.recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        this.userInput = transcript;
+        this.isRecording = false;
+        
+        // Auto-send after voice input
+        setTimeout(() => {
+          this.sendMessage();
+        }, 500);
+      };
+
+      this.recognition.onerror = (event) => {
+        console.error("Speech recognition error:", event.error);
+        this.isRecording = false;
+        
+        if (event.error === 'no-speech') {
+          alert("No speech detected. Please try again.");
+        } else if (event.error === 'not-allowed') {
+          alert("Microphone access denied. Please enable it in your browser settings.");
+        }
+      };
+
+      this.recognition.onend = () => {
+        this.isRecording = false;
+      };
+
+      return true;
+    },
+
+    toggleRecording() {
+      if (!this.recognition) {
+        const initialized = this.initSpeechRecognition();
+        if (!initialized) {
+          alert("Speech recognition is not supported in your browser. Please use Chrome, Edge, or Safari.");
+          return;
+        }
+      }
+
+      if (this.isRecording) {
+        this.recognition.stop();
+        this.isRecording = false;
+      } else {
+        try {
+          this.recognition.start();
+          this.isRecording = true;
+        } catch (error) {
+          console.error("Failed to start recording:", error);
+          this.isRecording = false;
+        }
+      }
+    },
+
+    // Voice Output Methods
+    initSpeechSynthesis() {
+      if ('speechSynthesis' in window) {
+        this.synthesis = window.speechSynthesis;
+        return true;
+      }
+      console.warn("Speech synthesis not supported");
+      return false;
+    },
+
+    speakMessage(text, messageIndex = null) {
+  if (!this.synthesis) {
+    const initialized = this.initSpeechSynthesis();
+    if (!initialized) {
+      alert("Text-to-speech is not supported in your browser.");
+      return;
+    }
   }
+
+  // Stop current speech if speaking
+  if (this.synthesis.speaking) {
+    this.synthesis.cancel();
+    if (this.currentlySpeaking === messageIndex) {
+      this.currentlySpeaking = null;
+      return;
+    }
+  }
+
+  // Remove markdown, HTML, and emojis from text
+  const cleanText = text
+    .replace(/[*_~`#]/g, '')                                // remove markdown symbols
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')                 // remove markdown links
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '')                  // remove images
+    .replace(/<[^>]+>/g, '')                                 // remove HTML tags
+    .replace(
+      /([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDDFF])/g,
+      ''
+    )                                                        // remove emojis
+    .trim();
+
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  utterance.rate = this.voiceSpeed;
+  utterance.pitch = 1.0;
+  utterance.volume = 1.0;
+
+  // Try to use a more natural voice
+  const voices = this.synthesis.getVoices();
+  const preferredVoice = voices.find(
+    voice =>
+      voice.lang.startsWith('en') &&
+      (voice.name.includes('Google') || voice.name.includes('Natural'))
+  ) || voices.find(voice => voice.lang.startsWith('en'));
+
+  if (preferredVoice) {
+    utterance.voice = preferredVoice;
+  }
+
+  utterance.onstart = () => {
+    this.currentlySpeaking = messageIndex;
+  };
+
+  utterance.onend = () => {
+    this.currentlySpeaking = null;
+  };
+
+  utterance.onerror = () => {
+    this.currentlySpeaking = null;
+  };
+
+  this.synthesis.speak(utterance);
 },
+
+
+    initLottie() {
+      if (this.$refs.lottieContainer) {
+        this.robotAnimInstance = lottie.loadAnimation({
+          container: this.$refs.lottieContainer,
+          renderer: "svg",
+          loop: true,
+          autoplay: true,
+          animationData: robotAnimation,
+        });
+      }
+    },
 
     clearChat() {
       if (confirm("Clear all chat history?")) {
         this.messages = [];
-        localStorage.removeItem("chatMessages");
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+        const userId = user.id || "guest";
+        localStorage.removeItem(`chatMessages_${userId}`);
         localStorage.removeItem("chatSessionId");
         this.sessionId = null;
         this.initializeChat();
@@ -383,6 +592,9 @@ export default {
     this.initializeChat();
     this.scrollToBottom();
     this.initLottie();
+    this.initSpeechRecognition();
+    this.initSpeechSynthesis();
+    
     window.addEventListener('storage', this.handleStorageChange);
     window.addEventListener('darkModeChanged', this.handleDarkModeChange);
     
@@ -396,7 +608,8 @@ export default {
     window.removeEventListener('storage', this.handleStorageChange);
     window.removeEventListener('darkModeChanged', this.handleDarkModeChange);
     if (this.robotAnimInstance) this.robotAnimInstance.destroy();
-
+    if (this.recognition) this.recognition.stop();
+    if (this.synthesis && this.synthesis.speaking) this.synthesis.cancel();
   },
 };
 </script>
@@ -482,7 +695,6 @@ export default {
   50% { transform: translate(30px, -30px) scale(1.1); }
 }
 
-/* Container */
 .container {
   max-width: 1400px;
   margin: 0 auto;
@@ -490,7 +702,6 @@ export default {
   z-index: 1;
 }
 
-/* Page Header */
 .page-header {
   margin-bottom: 32px;
   animation: slideDown 0.6s ease;
@@ -560,7 +771,6 @@ export default {
   color: #9ca3af;
 }
 
-/* Privacy Overlay */
 .privacy-overlay {
   position: fixed;
   top: 0;
@@ -661,7 +871,6 @@ export default {
   user-select: none;
 }
 
-/* Chat Container */
 .chat-container {
   animation: fadeInUp 0.8s ease;
 }
@@ -683,7 +892,6 @@ export default {
   gap: 24px;
 }
 
-/* Robot Section */
 .robot-section {
   display: flex;
   flex-direction: column;
@@ -703,181 +911,6 @@ export default {
 .dark .robot-container {
   background: rgba(26, 31, 46, 0.9);
   border-color: rgba(59, 130, 246, 0.3);
-}
-
-/* Robot Mascot */
-.robot-mascot {
-  width: 150px;
-  height: 180px;
-  margin: 0 auto 24px;
-  position: relative;
-  animation: float-robot 3s ease-in-out infinite;
-}
-
-@keyframes float-robot {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-.robot-head {
-  width: 100px;
-  height: 100px;
-  background: linear-gradient(135deg, #60a5fa, #3b82f6);
-  border-radius: 50%;
-  margin: 0 auto;
-  position: relative;
-  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
-}
-
-.antenna {
-  position: absolute;
-  top: -20px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 4px;
-  height: 20px;
-  background: #3b82f6;
-}
-
-.antenna-ball {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 12px;
-  height: 12px;
-  background: #fbbf24;
-  border-radius: 50%;
-  animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { transform: translateX(-50%) scale(1); }
-  50% { transform: translateX(-50%) scale(1.2); }
-}
-
-.robot-face {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.robot-eyes {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 10px;
-}
-
-.eye {
-  width: 16px;
-  height: 16px;
-  background: white;
-  border-radius: 50%;
-  position: relative;
-}
-
-.eye::after {
-  content: '';
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  background: #1a202c;
-  border-radius: 50%;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.talking .eye {
-  animation: blink 3s infinite;
-}
-
-@keyframes blink {
-  0%, 90%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
-}
-
-.robot-mouth {
-  width: 40px;
-  height: 20px;
-  border: 3px solid white;
-  border-top: none;
-  border-radius: 0 0 20px 20px;
-}
-
-.talking .robot-mouth {
-  animation: talk 0.5s infinite;
-}
-
-@keyframes talk {
-  0%, 100% { height: 20px; }
-  50% { height: 15px; }
-}
-
-.robot-body {
-  width: 80px;
-  height: 60px;
-  background: linear-gradient(135deg, #e0f2fe, #bfdbfe);
-  border-radius: 16px;
-  margin: 0 auto;
-  position: relative;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
-}
-
-.body-light {
-  width: 12px;
-  height: 12px;
-  background: #10b981;
-  border-radius: 50%;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  animation: glow 2s ease-in-out infinite;
-}
-
-@keyframes glow {
-  0%, 100% { opacity: 1; box-shadow: 0 0 10px #10b981; }
-  50% { opacity: 0.5; box-shadow: 0 0 5px #10b981; }
-}
-
-.robot-arms {
-  position: absolute;
-  width: 100%;
-  top: 120px;
-}
-
-.arm {
-  position: absolute;
-  width: 30px;
-  height: 8px;
-  background: #60a5fa;
-  border-radius: 4px;
-}
-
-.left-arm {
-  left: 20px;
-  transform: rotate(-30deg);
-  transform-origin: right center;
-  animation: wave-left 2s ease-in-out infinite;
-}
-
-.right-arm {
-  right: 20px;
-  transform: rotate(30deg);
-  transform-origin: left center;
-  animation: wave-right 2s ease-in-out infinite;
-}
-
-@keyframes wave-left {
-  0%, 100% { transform: rotate(-30deg); }
-  50% { transform: rotate(-45deg); }
-}
-
-@keyframes wave-right {
-  0%, 100% { transform: rotate(30deg); }
-  50% { transform: rotate(45deg); }
 }
 
 .robot-info h3 {
@@ -917,7 +950,78 @@ export default {
   50% { opacity: 0.5; }
 }
 
-/* Quick Actions */
+/* Voice Settings */
+.voice-settings {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(20px);
+  border-radius: 20px;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  padding: 20px;
+  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.08);
+}
+
+.dark .voice-settings {
+  background: rgba(26, 31, 46, 0.9);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.voice-settings h4 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 12px 0;
+}
+
+.dark .voice-settings h4 {
+  color: #9ca3af;
+}
+
+.setting-item {
+  margin-bottom: 12px;
+}
+
+.setting-item:last-child {
+  margin-bottom: 0;
+}
+
+.setting-item label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: #374151;
+  cursor: pointer;
+}
+
+.dark .setting-item label {
+  color: #d1d5db;
+}
+
+.setting-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #3b82f6;
+}
+
+.speed-slider {
+  width: 100%;
+  margin: 8px 0;
+  accent-color: #3b82f6;
+}
+
+.speed-value {
+  font-size: 0.875rem;
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+.dark .speed-value {
+  color: #60a5fa;
+}
+
 .quick-actions {
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(20px);
@@ -1001,7 +1105,6 @@ export default {
   color: #f87171;
 }
 
-/* Chat Section */
 .chat-section {
   display: flex;
   flex-direction: column;
@@ -1080,7 +1183,6 @@ export default {
   display: inline-block;
 }
 
-/* Chat Messages */
 .chat-messages {
   flex: 1;
   padding: 24px;
@@ -1168,6 +1270,13 @@ export default {
   color: white;
 }
 
+.message-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .message-time {
   font-size: 0.6875rem;
   opacity: 0.7;
@@ -1182,7 +1291,47 @@ export default {
   color: rgba(255, 255, 255, 0.8);
 }
 
-/* Typing Indicator */
+.speak-btn {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: #6b7280;
+  transition: all 0.2s ease;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.speak-btn:hover {
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.dark .speak-btn {
+  color: #9ca3af;
+}
+
+.dark .speak-btn:hover {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.15);
+}
+
+.speak-btn.speaking {
+  color: #3b82f6;
+  animation: pulse-speak 1.5s ease-in-out infinite;
+}
+
+.dark .speak-btn.speaking {
+  color: #60a5fa;
+}
+
+@keyframes pulse-speak {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
 .typing-bubble {
   background: rgba(59, 130, 246, 0.1);
   border: 1px solid rgba(59, 130, 246, 0.2);
@@ -1235,7 +1384,59 @@ export default {
   }
 }
 
-/* Chat Input */
+/* Recording Indicator */
+.recording-indicator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  animation: slideInUp 0.3s ease;
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.recording-pulse {
+  width: 12px;
+  height: 12px;
+  background: #ef4444;
+  border-radius: 50%;
+  animation: pulse-record 1s ease-in-out infinite;
+}
+
+@keyframes pulse-record {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.7;
+  }
+}
+
+.recording-indicator span {
+  font-size: 0.875rem;
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.dark .recording-indicator span {
+  color: #f87171;
+}
+
 .chat-input-area {
   padding: 20px 24px;
   border-top: 1px solid rgba(59, 130, 246, 0.1);
@@ -1270,10 +1471,58 @@ export default {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
+.chat-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .dark .chat-input {
   background: rgba(26, 31, 46, 0.8);
   border-color: rgba(59, 130, 246, 0.3);
   color: #e4e6eb;
+}
+
+.voice-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  color: #3b82f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.voice-btn:hover {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.3);
+  transform: translateY(-2px);
+}
+
+.voice-btn.recording {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  border-color: transparent;
+  color: white;
+  animation: pulse-record-btn 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-record-btn {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+  }
+}
+
+.dark .voice-btn {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: #60a5fa;
 }
 
 .send-btn {
@@ -1322,29 +1571,23 @@ export default {
     text-align: left;
   }
 
-  .robot-mascot {
+  .lottie-robot {
     width: 120px;
-    height: 140px;
+    height: 120px;
     margin: 0;
   }
 
-  .robot-head {
-    width: 80px;
-    height: 80px;
-  }
-
-  .robot-body {
-    width: 60px;
-    height: 45px;
-  }
-
-  .quick-actions {
+  .voice-settings, .quick-actions {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
 
-  .quick-actions h4 {
+  .voice-settings h4, .quick-actions h4 {
+    grid-column: 1 / -1;
+  }
+
+  .setting-item {
     grid-column: 1 / -1;
   }
 
@@ -1380,7 +1623,7 @@ export default {
     text-align: center;
   }
 
-  .quick-actions {
+  .voice-settings, .quick-actions {
     grid-template-columns: 1fr;
   }
 }
@@ -1402,9 +1645,14 @@ export default {
     max-width: 90%;
   }
 
-  .robot-mascot {
+  .lottie-robot {
     width: 100px;
-    height: 120px;
+    height: 100px;
+  }
+
+  .voice-btn, .send-btn {
+    width: 44px;
+    height: 44px;
   }
 }
 </style>

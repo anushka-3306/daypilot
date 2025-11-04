@@ -13,6 +13,20 @@ client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 # Redis for chat memory
 redis_client = Redis(host='localhost', port=6379, db=0, decode_responses=True)
 
+def format_time_12h(time_str):
+    """
+    Convert 'HH:MM:SS' or 'HH:MM' to 'h:mm a.m./p.m.' format.
+    """
+    if not time_str:
+        return ""
+    try:
+        # Handle 'HH:MM:SS' or 'HH:MM'
+        fmt = "%H:%M:%S" if len(time_str.split(":")) == 3 else "%H:%M"
+        t = datetime.strptime(time_str, fmt)
+        return t.strftime("%I:%M %p").lstrip("0").replace("AM", "a.m.").replace("PM", "p.m.")
+    except Exception:
+        return time_str
+    
 # ------------------ REDIS HELPERS ------------------
 def get_session_history(user_id: int, session_id: str):
     key = f"chat:{user_id}:{session_id}"
@@ -51,11 +65,13 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
 
     schedule_summary = ""
     for t in todays_tasks:
+        start_12h = format_time_12h(str(t.start_time))
+        end_12h = format_time_12h(str(t.end_time))
         adj = next((a for a in todays_adjustments if t.subject.lower() in a.subject.lower()), None)
         if adj:
-            schedule_summary += f"- {t.subject} ({t.start_time}-{t.end_time}) - {adj.reason}\n"
+            schedule_summary += f"- **{t.subject}** ({start_12h}–{end_12h}) - {adj.reason}\n"
         else:
-            schedule_summary += f"- {t.subject} ({t.start_time}-{t.end_time})\n"
+            schedule_summary += f"- **{t.subject}** ({start_12h}–{end_12h})\n"
     if not schedule_summary:
         schedule_summary = "No tasks scheduled for today."
 
@@ -67,6 +83,7 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
     system_prompt = f"""
             You are **DayPilot**, a friendly and smart academic assistant. 💡  
             Always reply in a clear, structured, and conversational tone using **markdown formatting** and **appropriate emojis**.
+            
 
             🗓️ Today's schedule:
             {schedule_summary}
@@ -84,7 +101,9 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
             - Use **bold** for subject names.
             - Use emojis like ⏰, ❌, 🔄, ✅, 📘 when relevant.
             - Use short sentences and natural tone.
-            - When summarizing schedule or events, show them in a list format.
+           
+            
+         
 
             Example style:
             "✅ **Maths class cancelled!**

@@ -34,7 +34,7 @@
             <thead>
               <tr>
                 <th class="day-column">Day</th>
-                <th class="subject-column">Subject/Task</th>
+                <th class="subject-column">Subject / Task</th>
                 <th class="time-column">Start Time</th>
                 <th class="time-column">End Time</th>
                 <th class="action-column">Actions</th>
