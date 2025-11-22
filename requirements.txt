@@ -36,7 +36,8 @@ groq==0.33.0
 
 # --- Scheduler, Mail, Notifications ---
 apscheduler
-fastapi-mail
+fastapi-mail==1.5.7
+
 pywebpush
 
 # rebuild
