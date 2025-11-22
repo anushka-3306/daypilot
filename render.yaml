@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: daypilot-backend
-    env: docker
-    dockerfilePath: Dockerfile
-    autoDeploy: true
-    envVars:
-      - key: PORT
-        value: 10000
