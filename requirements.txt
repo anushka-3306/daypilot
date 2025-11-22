@@ -29,10 +29,10 @@ celery==5.3.6
 # --- Configuration & Utilities ---
 python-dotenv==1.0.1
 
-
 # --- AI / Chatbot Integrations ---
-groq==0.8.0               # For Groq API client
+groq==0.8.0
 
+# --- Scheduler, Mail, Notifications ---
 apscheduler
-fastapi_mail
+fastapi-mail
 pywebpush
