@@ -37,3 +37,6 @@ groq==0.4.0
 apscheduler
 fastapi-mail
 pywebpush
+
+# rebuild
+
