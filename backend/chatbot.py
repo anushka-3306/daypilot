@@ -70,14 +70,14 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
         })
 
     # ---------- Fetch today’s schedule ----------
-    today_str = date.today(IST).strftime("%A")
+    today_str =  datetime.now(IST).strftime("%A")
     todays_tasks = db.query(models.Timetable).filter(
         models.Timetable.user_id == user_id,
         models.Timetable.day == today_str
     ).all()
     todays_adjustments = db.query(models.DailyAdjustment).filter(
         models.DailyAdjustment.user_id == user_id,
-        models.DailyAdjustment.date == date.today(IST)
+        models.DailyAdjustment.date ==  datetime.now(IST).date()
     ).all()
 
     schedule_summary = ""
@@ -188,7 +188,7 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
         adjustment = db.query(models.DailyAdjustment).filter(
             models.DailyAdjustment.user_id == user_id,
             func.lower(models.DailyAdjustment.subject) == subject.lower(),
-            models.DailyAdjustment.date == date.today(IST)
+            models.DailyAdjustment.date ==  datetime.now(IST).date()
         ).first()
 
         if adjustment:
@@ -206,7 +206,7 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
                 subject=subject,
                 reason=f"(Cancelled)" if "cancel" in message_type else reason,
                 suggestion=reply,
-                date=date.today(IST),
+                date= datetime.now(IST).date(),
                 created_at=datetime.now()
             )
             db.add(adjustment)
