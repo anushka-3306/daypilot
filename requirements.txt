@@ -23,7 +23,8 @@ google-api-python-client
 requests
 
 # --- Background Jobs & Caching ---
-redis
+redis==6.4.0
+
 celery==5.3.6
 
 # --- Configuration & Utilities ---
