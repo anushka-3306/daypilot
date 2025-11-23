@@ -18,6 +18,8 @@ redis_client = Redis.from_url(
     ssl_cert_reqs=None
 )
 
+print("🤖 CHATBOT SERVICE REDIS URL:", os.getenv("REDIS_URL"))
+print("🤖 CHATBOT USING SSL:", True)
 
 
 

@@ -14,6 +14,8 @@ r = redis.Redis.from_url(
     ssl_cert_reqs=None
 )
 
+print("🌤️ WEATHER SERVICE REDIS URL:", os.getenv("REDIS_URL"))
+print("🌤️ WEATHER USING SSL:", True)
 
 
 
