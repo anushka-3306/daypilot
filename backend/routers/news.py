@@ -5,7 +5,8 @@ from dotenv import load_dotenv
 
 load_dotenv() 
 router = APIRouter(prefix="/news", tags=["News"])
-r = redis.Redis(host='localhost', port=6379, db=1)
+r = redis.Redis.from_url(os.getenv("REDIS_URL"), decode_responses=True)
+
 
 @router.get("/{category}")
 def get_news(category:str):
