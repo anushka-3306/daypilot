@@ -6,17 +6,24 @@ from dotenv import load_dotenv
 from groq import Groq
 from redis import Redis
 from . import models
-
+from urllib.parse import urlparse
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 # Redis for chat memory
-redis_client = Redis.from_url(
-    os.getenv("REDIS_URL"),
-    decode_responses=True,
+url = os.getenv("REDIS_URL")
+p = urlparse(url)
+
+redis_client = Redis(
+    host=p.hostname,
+    port=p.port,
+    username=p.username,
+    password=p.password,
     ssl=True,
-    ssl_cert_reqs=None
+    ssl_cert_reqs=None,
+    decode_responses=True
 )
+
 
 print("🤖 CHATBOT SERVICE REDIS URL:", os.getenv("REDIS_URL"))
 print("🤖 CHATBOT USING SSL:", True)

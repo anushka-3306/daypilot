@@ -1,19 +1,26 @@
 import os,requests, json
 from fastapi import APIRouter, HTTPException
-import redis
+
 from dotenv import load_dotenv
 
 load_dotenv() 
 router = APIRouter(prefix="/weather", tags=["Weather"])
+from redis import Redis
+import os
+from urllib.parse import urlparse
+url = os.getenv("REDIS_URL")  # rediss://default:password@host:6379
 
-# Redis setup (assuming Redis is running locally)
-r = redis.Redis.from_url(
-    os.getenv("REDIS_URL"),
-    decode_responses=True,
-    ssl=True,
-    ssl_cert_reqs=None
+p = urlparse(url)
+
+r = Redis(
+    host=p.hostname,
+    port=p.port,
+    username=p.username,
+    password=p.password,
+    ssl=True,              # SSL is OK now because URL is not parsed
+    ssl_cert_reqs=None,
+    decode_responses=True
 )
-
 print("🌤️ WEATHER SERVICE REDIS URL:", os.getenv("REDIS_URL"))
 print("🌤️ WEATHER USING SSL:", True)
 
