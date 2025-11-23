@@ -5,7 +5,13 @@ from dotenv import load_dotenv
 
 load_dotenv() 
 router = APIRouter(prefix="/news", tags=["News"])
-r = redis.Redis.from_url(os.getenv("REDIS_URL"), decode_responses=True, ssl=True)
+r = redis.Redis.from_url(
+    os.getenv("REDIS_URL"),
+    decode_responses=True,
+    ssl=True,
+    ssl_cert_reqs=None
+)
+
 
 
 
