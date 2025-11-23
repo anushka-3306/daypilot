@@ -17,9 +17,18 @@ def format_time(t):
         return t[:5]  # trim seconds
     return t.strftime("%H:%M")
 
+from datetime import datetime
+from zoneinfo import ZoneInfo  # built-in, works in python 3.11
+
 @router.get("/combined-today")
 def get_combined_today(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    today_str = date.today().strftime("%A")
+
+    # Correct Indian Standard Time
+    now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+
+    today_str = now_ist.strftime("%A")   # Monday, Tuesday...
+    today_date = now_ist.date()          # Correct India date
+
     tasks = db.query(models.Timetable).filter(
         models.Timetable.user_id == current_user.id,
         models.Timetable.day == today_str
@@ -30,11 +39,10 @@ def get_combined_today(db: Session = Depends(get_db), current_user: User = Depen
         adj = db.query(models.DailyAdjustment).filter(
             models.DailyAdjustment.user_id == current_user.id,
             models.DailyAdjustment.subject.ilike(f"%{t.subject}%"),
-            models.DailyAdjustment.date == date.today()
+            models.DailyAdjustment.date == today_date
         ).first()
 
         reason = adj.reason if adj else ""
-        # If rescheduled, append new time
         if adj and getattr(adj, "new_time", None):
             reason += f" (Rescheduled to {adj.new_time})"
 
