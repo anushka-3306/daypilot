@@ -1,3 +1,6 @@
+import redis
+print("🚨 INSTALLED REDIS VERSION:", redis.__version__)
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import Base, engine
