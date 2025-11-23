@@ -9,7 +9,7 @@ from . import models
 from urllib.parse import urlparse
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
-
+from zoneinfo import ZoneInfo
 # Redis for chat memory
 url = os.getenv("REDIS_URL")
 p = urlparse(url)
@@ -24,7 +24,7 @@ redis_client = Redis(
     decode_responses=True
 )
 
-
+IST = ZoneInfo("Asia/Kolkata")
 print("🤖 CHATBOT SERVICE REDIS URL:", os.getenv("REDIS_URL"))
 print("🤖 CHATBOT USING SSL:", True)
 
@@ -70,14 +70,14 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
         })
 
     # ---------- Fetch today’s schedule ----------
-    today_str = date.today().strftime("%A")
+    today_str = date.today(IST).strftime("%A")
     todays_tasks = db.query(models.Timetable).filter(
         models.Timetable.user_id == user_id,
         models.Timetable.day == today_str
     ).all()
     todays_adjustments = db.query(models.DailyAdjustment).filter(
         models.DailyAdjustment.user_id == user_id,
-        models.DailyAdjustment.date == date.today()
+        models.DailyAdjustment.date == date.today(IST)
     ).all()
 
     schedule_summary = ""
@@ -188,7 +188,7 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
         adjustment = db.query(models.DailyAdjustment).filter(
             models.DailyAdjustment.user_id == user_id,
             func.lower(models.DailyAdjustment.subject) == subject.lower(),
-            models.DailyAdjustment.date == date.today()
+            models.DailyAdjustment.date == date.today(IST)
         ).first()
 
         if adjustment:
@@ -206,7 +206,7 @@ def process_chat_message(db: Session, user_id: int, message: str, session_id: st
                 subject=subject,
                 reason=f"(Cancelled)" if "cancel" in message_type else reason,
                 suggestion=reply,
-                date=date.today(),
+                date=date.today(IST),
                 created_at=datetime.now()
             )
             db.add(adjustment)
