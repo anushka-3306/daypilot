@@ -11,7 +11,8 @@ load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 # Redis for chat memory
-redis_client = Redis.from_url(os.getenv("REDIS_URL"), decode_responses=True)
+redis_client = Redis.from_url(os.getenv("REDIS_URL"), decode_responses=True, ssl=True)
+
 
 
 def format_time_12h(time_str):

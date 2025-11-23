@@ -7,7 +7,8 @@ load_dotenv()
 router = APIRouter(prefix="/weather", tags=["Weather"])
 
 # Redis setup (assuming Redis is running locally)
-r = redis.Redis.from_url(os.getenv("REDIS_URL"), decode_responses=True)
+r = redis.Redis.from_url(os.getenv("REDIS_URL"), decode_responses=True, ssl=True)
+
 
 
 @router.get("/{city}")
