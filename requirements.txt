@@ -23,7 +23,6 @@ google-api-python-client
 requests
 
 # --- Background Jobs & Caching ---
-redis==6.4.0
 
 celery==5.3.6
 
@@ -41,5 +40,6 @@ fastapi-mail==1.5.7
 
 pywebpush
 
-# rebuild
+fakeredis==2.21.0
+redis==6.4.0
 
