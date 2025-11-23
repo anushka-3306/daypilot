@@ -36,10 +36,11 @@ groq==0.33.0
 
 # --- Scheduler, Mail, Notifications ---
 apscheduler
-fastapi-mail==1.5.7
+fastapi-mail==1.4.1
+
 
 pywebpush
 
-fakeredis==2.21.0
+
 redis==6.4.0
 
