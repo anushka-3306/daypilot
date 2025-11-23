@@ -23,8 +23,8 @@ async function registerServiceWorkerAndSubscribe() {
     console.log("✅ Service Worker registered:", registration);
 
     // 2️⃣ Fetch the VAPID Public Key from backend
-    const res = await fetch("http://127.0.0.1:8000/reminders/vapid-public-key");
-    const { vapidPublicKey } = await res.json();
+    const res = await fetch(`${process.env.VUE_APP_API_URL}/reminders/vapid-public-key`);
+const { vapidPublicKey } = await res.json();
     const convertedKey = urlBase64ToUint8Array(vapidPublicKey);
 
     // 3️⃣ Check if already subscribed (avoid duplicates)
@@ -47,14 +47,14 @@ async function registerServiceWorkerAndSubscribe() {
     }
 
     // 5️⃣ Send both user_id and subscription to backend
-    await fetch("http://127.0.0.1:8000/reminders/subscribe", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user_id: user.id,
-        subscription: subscription.toJSON(),
-      }),
-    });
+   await fetch(`${process.env.VUE_APP_API_URL}/reminders/subscribe`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    user_id: user.id,
+    subscription: subscription.toJSON(),
+  }),
+});
 
     console.log("📨 Push subscription registered for user:", user.id);
   } catch (err) {
